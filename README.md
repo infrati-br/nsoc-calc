@@ -27,12 +27,12 @@ seed.sql        parâmetros iniciais (referência)
 ```bash
 cp .env.example .env        # preencha CF_API_TOKEN
 docker compose up -d --build
-curl http://127.0.0.1:8090/api/saude   # deve responder {"ok":true,...}
+curl http://localhost:8090/api/saude   # deve responder {"ok":true,...}
 ```
 
 ## Como a equipe acessa
 
-O login é feito pelo **Cloudflare Access**, na frente do túnel. A aplicação publica só em `127.0.0.1:8090` (porta interna do container: 8000), então a única entrada é o **Cloudflare Tunnel (cloudflared)**, apontando para `http://localhost:8090`, com o nome `calc.infrati.cloud`. Quem fez cada alteração é lido do cabeçalho `Cf-Access-Authenticated-User-Email`, que o Access envia. **Importante:** a aplicação não confere o token do Access. Se alguém conseguir falar com a porta 8000 sem passar pelo túnel, não há barreira de login. Por isso a porta fica só no localhost.
+O login é feito pelo **Cloudflare Access**, na frente do túnel. A aplicação publica a porta 8090 do host em todas as interfaces (porta interna do container: 8000), então a única entrada é o **Cloudflare Tunnel (cloudflared)**, apontando para `http://10.0.1.100:8090`, com o nome `calc.infrati.cloud`. Quem fez cada alteração é lido do cabeçalho `Cf-Access-Authenticated-User-Email`, que o Access envia. **Importante:** a aplicação não confere o token do Access. Se alguém conseguir falar com a porta 8000 sem passar pelo túnel, não há barreira de login. Por isso a porta fica só no localhost.
 
 ## Testes
 
