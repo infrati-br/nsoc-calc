@@ -44,6 +44,8 @@ th{background:#f3f6f9}
   <li><a href="#noc">NOC: dimensionamento do Zabbix</a></li>
   <li><a href="#soc">SOC: dimensionamento do Wazuh</a></li>
   <li><a href="#time">Custo do time e custo por unidade</a></li>
+  <li><a href="#setup">Horas de setup por item</a></li>
+  <li><a href="#escopo">Escopo por tier e add-ons</a></li>
   <li><a href="#preco">Preço, setup e desconto</a></li>
   <li><a href="#margem">Margem e markup</a></li>
   <li><a href="#tabelas">Tabelas de referência</a></li>
@@ -137,10 +139,21 @@ custo do time do cliente, SOC = EPS do cliente × custo por EPS</pre>
 <p>Com isso, o custo de cada dispositivo é direto. Um dispositivo custa o seu NVPS multiplicado pelo custo por NVPS, e um agente custa o seu EPS multiplicado pelo custo por EPS.</p>
 <pre>custo por dispositivo = NVPS do dispositivo × custo por NVPS</pre>
 
-<h2 id="preco">6. Preço, setup e desconto</h2>
+<h2 id="setup">6. Horas de setup por item</h2>
+<p>O setup do NOC e do SOC é calculado item a item. Cada item do inventário gera horas pelo seu nível de complexidade, e o total de horas alimenta o custo do setup e o escopo de horas do projeto.</p>
+<pre>horas NOC = base do NOC (hn) + horas por proxy × localidades + Σ (quantidade do item × horas do nível do item)
+horas SOC = base do SOC (hs) + Σ (agentes do tipo × horas por endpoint do tipo)</pre>
+<p>Horas por item, editáveis em Parâmetros: Simples 0,25 h, Médio 1 h e Complexo 3 h (setup_noc_simples, setup_noc_medio e setup_noc_complexo). Endpoints do SOC: servidores 1 h, estações de trabalho 0,5 h e equipamentos de rede 1,5 h (tabela setup_soc_endpoint). São premissas de implantação, ajustáveis conforme a experiência do time.</p>
+
+<h2 id="escopo">7. Escopo por tier e add-ons</h2>
+<p>Cada operação (NOC e SOC) tem um tier de implementação. O tier define, para cada funcionalidade, suporte e relatório, se está incluso, não incluso ou se é add-on. A matriz fica na página de Parâmetros, onde é possível adicionar, remover e renomear itens e tiers.</p>
+<p>Add-on é sempre cobrado à parte. Ele pode ser esforço humano ou ferramenta, e o valor varia por projeto, por isso não entra na mensalidade nem no setup. Na proposta, cada add-on marcado aparece como item separado, com a indicação de cobrança à parte.</p>
+<p>Ao salvar uma proposta, o escopo do tier escolhido é gravado junto com ela. Assim, mudanças posteriores na matriz não alteram uma proposta já emitida.</p>
+
+<h2 id="preco">8. Preço, setup e desconto</h2>
 <h3>Custo do setup</h3>
 <pre>setup (custo) = horas de setup × custo da hora de setup (ch)</pre>
-<p>As horas do setup do NOC incluem as horas dos proxies. Base do setup: <code>hn</code> (NOC) e <code>hs</code> (SOC).</p>
+<p>As horas do setup do NOC somam a base (<code>hn</code>), os proxies e os itens da seção 6. As horas do SOC somam a base (<code>hs</code>) e os endpoints.</p>
 <h3>Preço da infraestrutura, do time e do setup</h3>
 <pre>preço infra = custo infra × (1 + markup infra) ÷ (1 − impostos)
 preço time  = custo time  × (1 + markup time)  ÷ (1 − impostos)
@@ -156,7 +169,7 @@ setup total = setup NOC + setup SOC
 valor total do contrato = mensalidade total × meses do contrato + setup total</pre>
 <p>Prazo do contrato é o parâmetro <code>mo</code>, em meses.</p>
 
-<h2 id="margem">7. Margem e markup</h2>
+<h2 id="margem">9. Margem e markup</h2>
 <p>Markup e margem são coisas diferentes, e a diferença precisa ficar clara para o vendedor:</p>
 <pre>margem = markup ÷ (100 + markup)
 exemplo: markup de 40% = 40 ÷ 140 = 28,6% de margem</pre>
@@ -165,7 +178,7 @@ custo total     = custo mensal (infra + time) × meses + custo do setup
 margem          = (receita líquida − custo total) ÷ receita líquida</pre>
 <p>A margem é calculada sobre a receita líquida, depois dos impostos. Se ficar abaixo do mínimo (<code>margemin</code>), o painel mostra em vermelho.</p>
 
-<h2 id="tabelas">8. Tabelas de referência</h2>
+<h2 id="tabelas">10. Tabelas de referência</h2>
 <h3>Zabbix Cloud (faixas de mercado)</h3>
 <p>Usadas como referência de mercado, para comparar com o NVPS do cliente. Não entram no preço. Os valores vêm da tabela <code>zabbix_cloud</code>, em US$ por mês.</p>
 <h3>Faixas de hardware do Zabbix 7.4</h3>
@@ -177,7 +190,7 @@ margem          = (receita líquida − custo total) ÷ receita líquida</pre>
 <h3>Preços OCI</h3>
 <p>Preços de lista do Brasil, em reais, pay-as-you-go: OCPU, RAM, disco em bloco e archive. Ficam em <code>oci_cpu</code>, <code>oci_ram</code>, <code>oci_blk</code> e <code>oci_arc</code>. Confira sempre no site da OCI antes de usar.</p>
 
-<h2 id="limites">9. Limites do cálculo</h2>
+<h2 id="limites">11. Limites do cálculo</h2>
 <div class="aviso">
 <b>Limites do cálculo</b>
 <ul>

@@ -90,6 +90,15 @@ tr.mudou .era{color:var(--sinal)}
 .bloco .ajuda{font-size:13px;color:var(--tinta-2);margin:0 0 8px;max-width:80ch}
 textarea{width:100%;min-height:160px;font:13px/1.45 Consolas,"Cascadia Mono",monospace;padding:12px;border:1px solid var(--regua);border-radius:6px;background:#fff;color:var(--tinta);resize:vertical}
 textarea:focus{outline:2px solid var(--tinta);outline-offset:1px}
+.matriz{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.matriz th,.matriz td{padding:4px 4px;border-bottom:1px solid var(--regua);text-align:left;vertical-align:top;font-weight:400}
+.matriz th{font-size:12px;color:var(--tinta-2,#666)}
+.matriz input,.matriz select{width:100%;font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--regua);border-radius:6px;background:#fff;color:var(--tinta)}
+.matriz .nivel td{background:#f5f5f2;font-weight:600}
+.matriz .acoes{white-space:nowrap;text-align:right}
+.matriz .acoes button{padding:2px 8px;font-size:12px;margin-left:2px}
+.matriz-barra{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.matriz-barra select{padding:4px 6px;border:1px solid var(--regua);border-radius:6px}
 .bloco .linha-acao{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap}
 .bloco .msg{margin:0}
 
@@ -240,6 +249,49 @@ async function salvarParams(){
   }catch(e){msg('msgParams',e.message,'erro')}
 }
 
+const MATRIZ_CHAVES=['tiers_noc','tiers_soc'];
+const TIPOS_MATRIZ={nivel:'Nível (nome do tier)',funcionalidade:'Funcionalidade',suporte:'Suporte',relatorio:'Relatório'};
+const STATUS_MATRIZ={incluso:'Incluso',nao:'Não incluso',addon:'Add-on',sim:'Sim'};
+function opcoes(mapa,atual){return Object.entries(mapa).map(([v,r])=>'<option value="'+v+'"'+(v===atual?' selected':'')+'>'+esc(r)+'</option>').join('')}
+function linhaMatriz(l){
+  const nivel=l[0]==='nivel';
+  const st=i=>'<td><select data-campo="s'+i+'"'+(nivel?' disabled':'')+'>'+(l[i+1]?opcoes(STATUS_MATRIZ,l[i+1]):opcoes(STATUS_MATRIZ,''))+'</select></td>';
+  const tx=i=>'<td><input data-campo="t'+i+'" value="'+esc(l[5+i]||'')+'"'+(nivel?' disabled':'')+'></td>';
+  return '<tr data-linha'+(nivel?' class="nivel"':'')+'>'+
+    '<td><select data-campo="tipo">'+opcoes(TIPOS_MATRIZ,l[0])+'</select></td>'+
+    '<td><input data-campo="nome" value="'+esc(l[1]||'')+'"></td>'+
+    (nivel?'<td></td><td></td><td></td><td></td><td></td><td></td>':st(1)+st(2)+st(3)+tx(0)+tx(1)+tx(2))+
+    '<td class="acoes"><button type="button" data-acao="subir" title="Subir">↑</button><button type="button" data-acao="descer" title="Descer">↓</button><button type="button" data-acao="remover" title="Remover">Remover</button></td></tr>';
+}
+function blocoMatriz(t){
+  const cab='<tr><th>Tipo</th><th>Nome</th><th>Status T1</th><th>Status T2</th><th>Status T3</th><th>Texto T1</th><th>Texto T2</th><th>Texto T3</th><th></th></tr>';
+  return '<table class="matriz" data-matriz="'+esc(t.chave)+'"><thead>'+cab+'</thead><tbody>'+t.dados.map(linhaMatriz).join('')+'</tbody></table>'+
+    '<div class="matriz-barra"><select data-novo-tipo><option value="funcionalidade">Funcionalidade</option><option value="suporte">Suporte</option><option value="relatorio">Relatório</option><option value="nivel">Nível (tier)</option></select>'+
+    '<button class="botao" type="button" data-acao="adicionar" data-chave="'+esc(t.chave)+'">Adicionar linha</button></div>';
+}
+function lerMatriz(chave){
+  const tab=el('tabelas').querySelector('table[data-matriz="'+chave+'"]');
+  return [...tab.querySelectorAll('tbody tr[data-linha]')].map(tr=>{
+    const v=c=>tr.querySelector('[data-campo="'+c+'"]').value;
+    const tipo=v('tipo');
+    if(tipo==='nivel')return ['nivel',v('nome').trim(),'','','','','',''];
+    return [tipo,v('nome').trim(),v('s1'),v('s2'),v('s3'),v('t0').trim(),v('t1').trim(),v('t2').trim()];
+  });
+}
+el('tabelas').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-acao]');if(!b)return;
+  const tr=b.closest('tr[data-linha]');
+  if(b.dataset.acao==='remover'&&tr){tr.remove();return}
+  if(b.dataset.acao==='subir'&&tr&&tr.previousElementSibling){tr.parentNode.insertBefore(tr,tr.previousElementSibling);return}
+  if(b.dataset.acao==='descer'&&tr&&tr.nextElementSibling){tr.parentNode.insertBefore(tr.nextElementSibling,tr);return}
+  if(b.dataset.acao==='adicionar'){
+    const chave=b.dataset.chave, tipo=b.parentElement.querySelector('[data-novo-tipo]').value;
+    const tab=el('tabelas').querySelector('table[data-matriz="'+chave+'"]');
+    const linha=tipo==='nivel'?['nivel','Novo tier','','','','','',''] :[tipo,'Nova linha',tipo==='funcionalidade'?'incluso':'sim','nao','nao','','',''];
+    tab.querySelector('tbody').insertAdjacentHTML('beforeend',linhaMatriz(linha));
+  }
+});
+
 function renderTabelas(){
   el('tabelas').className='';
   el('tabelas').innerHTML=TABELAS.map(t=>
@@ -247,7 +299,7 @@ function renderTabelas(){
     '<div class="cab"><h3>'+esc(t.rotulo)+'</h3></div>'+
     '<div class="meta">'+esc(t.chave)+'. Fonte: '+esc(t.fonte)+'</div>'+
     '<p class="ajuda">'+esc(AJUDA[t.chave]||'')+'</p>'+
-    '<textarea spellcheck="false" aria-label="JSON da tabela '+esc(t.rotulo)+'">'+esc(JSON.stringify(t.dados,null,1))+'</textarea>'+
+    (MATRIZ_CHAVES.includes(t.chave)?blocoMatriz(t):'<textarea spellcheck="false" aria-label="JSON da tabela '+esc(t.rotulo)+'">'+esc(JSON.stringify(t.dados,null,1))+'</textarea>')+
     '<div class="linha-acao"><div class="msg" data-msg="'+esc(t.chave)+'"></div>'+
     '<button class="botao" data-salvar="'+esc(t.chave)+'" type="button">Salvar tabela</button></div></div>').join('');
   el('tabelas').querySelectorAll('button[data-salvar]').forEach(b=>b.addEventListener('click',()=>salvarTabela(b.dataset.salvar)));
@@ -255,9 +307,15 @@ function renderTabelas(){
 
 async function salvarTabela(chave){
   const bloco=el('tabelas').querySelector('[data-tab="'+chave+'"]');
-  const area=bloco.querySelector('textarea'), saida=bloco.querySelector('[data-msg]');
+  const saida=bloco.querySelector('[data-msg]');
   let dados;
-  try{dados=JSON.parse(area.value)}catch(e){saida.textContent='JSON inválido: '+e.message;saida.className='msg erro';return}
+  if(MATRIZ_CHAVES.includes(chave)){
+    dados=lerMatriz(chave);
+    if(dados.some(l=>!l[1])){saida.textContent='Preencha o nome de todas as linhas.';saida.className='msg erro';return}
+  }else{
+    const area=bloco.querySelector('textarea');
+    try{dados=JSON.parse(area.value)}catch(e){saida.textContent='JSON inválido: '+e.message;saida.className='msg erro';return}
+  }
   try{
     const j=await api('/api/tabelas/'+encodeURIComponent(chave),{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({dados})});
     await carregar();
