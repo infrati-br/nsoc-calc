@@ -75,6 +75,8 @@ tr.neg td{color:var(--desc)}
 .hdr{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 [hidden]{display:none!important}
+body[data-svc="noc"] .s-soc{display:none!important}
+body[data-svc="soc"] .s-noc{display:none!important}
 .acc{height:4px;border-radius:2px;margin:-14px -16px 10px;border-radius:12px 12px 0 0}
 .muted{font-size:12px;color:var(--text-2)}
 .band{display:flex;justify-content:space-between;font-size:13px;padding:5px 8px;border-radius:var(--radius)}
@@ -172,17 +174,17 @@ nav.menu .sep{width:1px;height:16px;background:#dde2ea;margin:0 6px}
   <h2>Escopo de implementação por tier</h2>
   <p class="sub">Escolha o tier de cada operação. O tier define o que está incluso na proposta. Add-ons são cobrados à parte e aparecem como item separado.</p>
   <div class="cols">
-    <div><label for="tierN">Tier do NOC</label><select id="tierN"></select></div>
-    <div><label for="tierS">Tier do SOC</label><select id="tierS"></select></div>
+    <div class="s-noc"><label for="tierN">Tier do NOC</label><select id="tierN"></select></div>
+    <div class="s-soc"><label for="tierS">Tier do SOC</label><select id="tierS"></select></div>
   </div>
   <div class="cols" style="margin-top:10px">
-    <div id="escN"></div>
-    <div id="escS"></div>
+    <div id="escN" class="s-noc"></div>
+    <div id="escS" class="s-soc"></div>
   </div>
   <h3>O que cada tier entrega</h3>
   <p class="sub">O tier escolhido aparece destacado. Para alterar os itens, use a página <a href="/tiers">Tiers</a>.</p>
-  <div id="cmpN"></div>
-  <div id="cmpS"></div>
+  <div id="cmpN" class="s-noc"></div>
+  <div id="cmpS" class="s-soc"></div>
 </div>
 
 </section>
@@ -248,8 +250,8 @@ nav.menu .sep{width:1px;height:16px;background:#dde2ea;margin:0 6px}
   <table style="margin-top:12px"><thead><tr>
     <th>Rateio do custo do time</th><th>Parte</th><th>Custo mensal</th><th>Capacidade</th><th>Custo por unidade</th></tr></thead>
     <tbody>
-      <tr><td>NOC, por NVPS</td><td id="rn_p"></td><td id="rn_c"></td><td id="rn_k"></td><td id="rn_u"></td></tr>
-      <tr><td>SOC, por EPS</td><td id="rs_p"></td><td id="rs_c"></td><td id="rs_k"></td><td id="rs_u"></td></tr>
+      <tr class="s-noc"><td>NOC, por NVPS</td><td id="rn_p"></td><td id="rn_c"></td><td id="rn_k"></td><td id="rn_u"></td></tr>
+      <tr class="s-soc"><td>SOC, por EPS</td><td id="rs_p"></td><td id="rs_c"></td><td id="rs_k"></td><td id="rs_u"></td></tr>
       <tr class="tot"><td>Total do time</td><td id="rt_p"></td><td id="rt_c"></td><td></td><td></td></tr>
     </tbody></table>
 </div>
@@ -259,11 +261,11 @@ nav.menu .sep{width:1px;height:16px;background:#dde2ea;margin:0 6px}
   <h2>Desconto por volume</h2>
   <p class="sub">Os dois fabricantes dão desconto por escala. O desconto incide sobre o preço, não sobre o custo, por isso sai da margem. A faixa ativa aparece destacada.</p>
   <div class="cols">
-    <div>
+    <div class="s-noc">
       <h3 style="margin-top:0">Por NVPS, no NOC</h3>
       <div id="bandN"></div>
     </div>
-    <div>
+    <div class="s-soc">
       <h3 style="margin-top:0">Por EPS, no SOC</h3>
       <div id="bandS"></div>
     </div>
@@ -523,6 +525,7 @@ function calc(){
   ['secN','opN','uN','dimN','kw'].forEach(i=>el(i).style.display=nOn?'':'none');
   ['secS','opS','uS','dimS','jw'].forEach(i=>el(i).style.display=sOn?'':'none');
   el('abaN').hidden=!nOn; el('abaS').hidden=!sOn;
+  document.body.dataset.svc=nOn&&sOn?'both':(nOn?'noc':'soc');
   if((ABA==='noc'&&!nOn)||(ABA==='soc'&&!sOn)) abrirAba('cliente');
 
   const lv=[g('lv0'),g('lv1'),g('lv2')], iv=Math.max(1,g('iv'));
