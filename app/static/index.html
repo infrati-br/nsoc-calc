@@ -35,6 +35,7 @@ input:disabled{background:var(--surface-2);color:var(--text-2)}
 input[readonly],select:disabled{background:var(--surface-2);color:var(--text-2);cursor:not-allowed}
 input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
 .fx{display:flex;align-items:center;gap:5px}
+.lv-val{font-weight:600;font-size:15px;min-width:48px}
 .fx u{font-size:12px;color:var(--text-2);text-decoration:none;white-space:nowrap}
 button{font:inherit;font-size:13px;height:32px;padding:0 14px;background:var(--surface);color:var(--text);
   border:1px solid var(--border-2);border-radius:var(--radius);cursor:pointer}
@@ -182,18 +183,18 @@ nav.menu .sep{width:1px;height:16px;background:#dde2ea;margin:0 6px}
     <div class="lvl"><div class="tag" style="background:#5DCAA5"></div><b>Simples</b>
       <p>Só confirma se está no ar: ping, porta ou página, mais status e latência.</p>
       <p class="muted">Ex.: link, access point, impressora, câmera, site.</p>
-      <label>Métricas por dispositivo</label>
-      <div class="fx"><input id="lv0" type="number" min="1" step="1"><u>métricas</u></div></div>
+      <label>Métricas por dispositivo (Parâmetros)</label>
+      <div class="fx"><span class="lv-val" id="lv0"></span><u>métricas</u></div></div>
     <div class="lvl"><div class="tag" style="background:#85B7EB"></div><b>Médio</b>
       <p>Tudo do simples, mais a saúde do equipamento: CPU, memória, disco, tráfego geral e serviços principais.</p>
       <p class="muted">Ex.: servidor Windows ou Linux, roteador.</p>
-      <label>Métricas por dispositivo</label>
-      <div class="fx"><input id="lv1" type="number" min="1" step="1"><u>métricas</u></div></div>
+      <label>Métricas por dispositivo (Parâmetros)</label>
+      <div class="fx"><span class="lv-val" id="lv1"></span><u>métricas</u></div></div>
     <div class="lvl"><div class="tag" style="background:#7F77DD"></div><b>Complexo</b>
       <p>Tudo do médio, mais o detalhe de cada parte: cada porta, serviço, sessão, sensor ou contêiner, com descoberta automática.</p>
       <p class="muted">Ex.: switch com muitas portas, firewall, banco de dados, Kubernetes.</p>
-      <label>Métricas por dispositivo</label>
-      <div class="fx"><input id="lv2" type="number" min="1" step="1"><u>métricas</u></div></div>
+      <label>Métricas por dispositivo (Parâmetros)</label>
+      <div class="fx"><span class="lv-val" id="lv2"></span><u>métricas</u></div></div>
   </div>
 </div>
 
@@ -443,7 +444,8 @@ const PKEYS=['lv0','lv1','lv2','iv','hdz','tdy','bkp','epa','wret','evb','cmp','
 let PAR={};
 
 const el=id=>document.getElementById(id);
-const g=id=>{const e=el(id);if(!e)return PAR[id]!==undefined?PAR[id].valor:0;const v=parseFloat(e.value);return isNaN(v)?0:v};
+const valorDe=e=>e.tagName==='SPAN'?e.textContent:e.value;
+const g=id=>{const e=el(id);if(!e)return PAR[id]!==undefined?PAR[id].valor:0;const v=parseFloat(valorDe(e));return isNaN(v)?0:v};
 const pv=k=>PAR[k]!==undefined?PAR[k].valor:0;
 const fm=(v,a,b)=>(isFinite(v)?v:0).toLocaleString('pt-BR',{minimumFractionDigits:a,maximumFractionDigits:b===undefined?a:b});
 const brl=v=>'R$ '+fm(v,2);
@@ -683,7 +685,7 @@ async function load(){
     renderEscopo('noc');renderEscopo('soc');
     const r=await fetch('/api/parametros');const j=await r.json();
     if(!r.ok)throw new Error(j.erro||'Falha ao carregar');
-    j.forEach(p=>{PAR[p.chave]=p;const e=el(p.chave);if(e)e.value=p.valor});
+    j.forEach(p=>{PAR[p.chave]=p;const e=el(p.chave);if(e){if(e.tagName==='SPAN')e.textContent=p.valor;else e.value=p.valor}});
     set('meta',j.length+' parâmetros carregados do banco · atualizado em '+
       new Date(j.reduce((a,p)=>p.atualizado_em>a?p.atualizado_em:a,'')+'Z').toLocaleString('pt-BR'));
   }catch(err){set('meta','Não foi possível carregar os parâmetros: '+err.message+'. Confira o acesso e tente de novo.')}
