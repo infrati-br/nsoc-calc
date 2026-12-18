@@ -151,6 +151,7 @@ nav.menu .sep{width:1px;height:16px;background:#dde2ea;margin:0 6px}
   </div>
 </div>
 
+<div id="bannerProp" hidden class="note" style="display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;background:var(--surface);color:var(--text);border:1px solid var(--border)"><div id="bannerTxt"></div><div class="btns"><button id="bannerNova">Nova proposta</button></div></div>
 <nav class="btns abas" aria-label="Seções do orçamento" style="margin:14px 0 12px">
   <button class="on" data-aba="cliente">Cliente</button>
   <button data-aba="escopo">Escopo por tier</button>
@@ -777,17 +778,19 @@ el('verProp').addEventListener('click',async()=>{
   const r=await fetch('/api/propostas');const j=await r.json();
   PROPS=Object.fromEntries(j.map(p=>[p.id,p]));
   el('listaProp').innerHTML=j.length?'<table><thead><tr><th>#</th><th>Cliente</th><th>Serviço</th>'+
-    '<th class="n">Mensalidade</th><th class="n">TCV</th><th class="n">Margem</th><th>Quando</th><th>Imprimir</th></tr></thead><tbody>'+
+    '<th class="n">Mensalidade</th><th class="n">TCV</th><th class="n">Margem</th><th>Salva em</th><th>Ações</th></tr></thead><tbody>'+
     j.map(p=>{const res=JSON.parse(p.resultado);return '<tr><td>'+p.id+'</td><td>'+esc(p.cliente)+'</td><td>'+
       (SERV[p.servico]||esc(p.servico))+'</td><td class="n">'+vv(res.mensalidade)+'</td><td class="n">'+vv(res.tcv)+'</td><td class="n">'+
       (res.margem==null?'—':pc(res.margem))+'</td><td>'+new Date(p.criado_em.replace(' ','T')+'Z').toLocaleString('pt-BR')+
-      '</td><td><button data-carregar="'+p.id+'">Carregar</button> <button data-id="'+p.id+'" data-modo="exec">Executiva</button> <button data-id="'+p.id+'" data-modo="full">Completa</button> <button data-del="'+p.id+'">Excluir</button></td></tr>'}).join('')+'</tbody></table>'
-    :'<p class="muted">Nenhuma proposta salva ainda.</p>';
+      '</td><td><button class="pri" data-carregar="'+p.id+'">Abrir para revisar</button> <button data-id="'+p.id+'" data-modo="exec">Imprimir executiva</button> <button data-id="'+p.id+'" data-modo="full">Imprimir completa</button> <button data-del="'+p.id+'">Excluir</button></td></tr>'}).join('')+'</tbody></table>'
+    :'<p class="muted">Nenhuma proposta salva ainda. Ao salvar uma proposta, ela aparece aqui para reabrir, revisar ou imprimir.</p>';
 });
 async function carregarProposta(id){
   const r=await fetch('/api/propostas/'+id); const p=await r.json();
   if(p.erro){toast(p.erro);return}
-  const ent=JSON.parse(p.entrada), res=JSON.parse(p.resultado), esc=res.escopo||{};
+  if(el('cliente').value.trim()&&!confirm('Abrir a proposta #'+id+' substitui o que está na tela. Continuar?'))return;
+  const ent=JSON.parse(p.entrada), res=JSON.parse(p.resultado), escopoP=res.escopo||{};
+  const snap=JSON.parse(p.parametros||'{}');
   el(({both:'bB',noc:'bN',soc:'bS'})[p.servico]||'bB').click();
   el('cliente').value=p.cliente||'';
   el('mo').value=ent.meses||res.meses||36;
@@ -799,14 +802,27 @@ async function carregarProposta(id){
     el('q'+i).value=d?d.qtd:0; el('l'+i).value=String(d?Math.max(0,niveis.indexOf(d.nivel)):0)});
   const ag=ent.agentes||[];
   W.forEach((w,i)=>{const a=ag.find(x=>x.tipo===w[0]); el('wa'+i).value=a?a.agentes:0});
-  el('tierN').value=String((esc.horas?.tier_noc||1)-1);
-  el('tierS').value=String((esc.horas?.tier_soc||1)-1);
-  ADDS.noc=(esc.noc?.itens||[]).filter(x=>x[4]).map(x=>x[1]);
-  ADDS.soc=(esc.soc?.itens||[]).filter(x=>x[4]).map(x=>x[1]);
+  el('tierN').value=String((escopoP.horas?.tier_noc||1)-1);
+  el('tierS').value=String((escopoP.horas?.tier_soc||1)-1);
+  ADDS.noc=(escopoP.noc?.itens||[]).filter(x=>x[4]).map(x=>x[1]);
+  ADDS.soc=(escopoP.soc?.itens||[]).filter(x=>x[4]).map(x=>x[1]);
   calc(); renderEscopo('noc'); renderEscopo('soc');
+  const difs=Object.keys(snap).filter(k=>PAR[k]&&Number(snap[k])!==Number(PAR[k].valor));
+  const data=new Date(p.criado_em.replace(' ','T')+'Z').toLocaleString('pt-BR');
+  el('bannerTxt').innerHTML='<b>Proposta #'+id+' aberta</b> · '+esc(p.cliente)+' · salva em '+data+
+    (difs.length?'<br><span style="color:var(--warn)">'+difs.length+' parâmetro(s) mudaram desde essa proposta. Os valores mostrados usam os parâmetros atuais: '+
+      difs.map(k=>esc(PAR[k].rotulo||k)).join(', ')+'.</span>':
+      '<br><span class="muted">Os parâmetros são os mesmos de quando foi salva.</span>')+
+    '<br><span class="muted">Salvar cria uma nova proposta; a original fica como está.</span>';
+  el('bannerProp').hidden=false;
   abrirAba('cliente');
-  toast('Proposta #'+id+' carregada. Os parâmetros usados são os atuais.');
+  el('cliente').focus();
+  toast('Proposta #'+id+' aberta para revisão.');
 }
+el('bannerNova').addEventListener('click',()=>{
+  if(!confirm('Começar uma proposta nova? Os dados da tela serão apagados.'))return;
+  location.reload();
+});
 el('listaProp').addEventListener('click',async e=>{
   const c=e.target.closest('button[data-carregar]');
   if(c){carregarProposta(c.dataset.carregar);return}
