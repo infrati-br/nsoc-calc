@@ -111,6 +111,17 @@ tr.neg td{color:var(--desc)}
 .folha tr.tot td{font-weight:700;border-top:1.5px solid #333;border-bottom:none}
 .folha .rod{margin-top:16px;font-size:8.5pt;color:#666;border-top:1px solid #e3e8ee;padding-top:6px}
 .folha .aviso{margin-top:8px;font-size:9pt;color:#7a1d1d;font-weight:600}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip.incluso,.chip.sim{background:#e8f5ee;color:#1d7a4d}
+.chip.addon{background:#fff4df;color:#8a5a00}
+.chip.nao{background:#f1f3f6;color:#5b6472}
+td.cmp-sel{background:#eef5fc}
+th.cmp-sel{background:#0b5ea8;color:#fff}
+nav.menu{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}
+nav.menu a{color:#0b5ea8;text-decoration:none;padding:4px 8px;border-radius:6px;font-size:14px}
+nav.menu a:hover{background:#eef5fc}
+nav.menu a[aria-current=page]{background:#0b5ea8;color:#fff}
+nav.menu .sep{width:1px;height:16px;background:#dde2ea;margin:0 6px}
 </style>
 </head>
 <body>
@@ -119,7 +130,14 @@ tr.neg td{color:var(--desc)}
 <div class="hdr">
   <div>
     <h1>Calculadora NOC/SOC</h1>
-    <p class="sub" style="margin:4px 0 0"><a href="/parametros">Parâmetros</a> · <a href="/documentacao">Documentação</a></p>
+    <nav aria-label="Páginas" class="menu">
+      <a href="/" aria-current="page">Orçamento</a>
+      <a href="/tiers">Tiers</a>
+      <a href="/parametros">Parâmetros</a>
+      <span class="sep" aria-hidden="true"></span>
+      <a href="/graficos">Gráficos</a>
+      <a href="/documentacao">Documentação</a>
+    </nav>
     <p class="sub" style="margin:4px 0 0">Campos em cinza são parâmetros e só mudam na página Parâmetros.</p>
     <p class="sub" id="meta">Carregando parâmetros…</p>
   </div>
@@ -149,6 +167,10 @@ tr.neg td{color:var(--desc)}
     <div id="escN"></div>
     <div id="escS"></div>
   </div>
+  <h3>O que cada tier entrega</h3>
+  <p class="sub">O tier escolhido aparece destacado. Para alterar os itens, use a página <a href="/tiers">Tiers</a>.</p>
+  <div id="cmpN"></div>
+  <div id="cmpS"></div>
 </div>
 
 <!-- ============ NOC ============ -->
@@ -198,16 +220,16 @@ tr.neg td{color:var(--desc)}
 <div id="secS">
 <div class="card">
   <h2>SOC: agentes Wazuh por tipo</h2>
-  <p class="sub">Achados por segundo e GB por 90 dias conforme a tabela do Wazuh 5</p>
+  <p class="sub">Eventos indexados por segundo e GB por 90 dias conforme a tabela do Wazuh 5</p>
   <div class="grid" id="wz" style="grid-template-columns:1fr 92px 92px 92px"></div>
   <h3>Retenção e arquitetura</h3>
   <div class="cols">
-    <div><label for="wret">Guardar os achados por</label><div class="fx"><input id="wret" type="number" min="1" step="30"><u>dias</u></div></div>
+    <div><label for="wret">Guardar os eventos indexados por</label><div class="fx"><input id="wret" type="number" min="1" step="30"><u>dias</u></div></div>
     <div><label for="rep">Nós do indexer</label><select id="rep"><option value="1">Nó único, sem réplica</option><option value="2">Cluster, com uma réplica</option></select></div>
     <div><label for="epa">EPS por agente</label><div class="fx"><input id="epa" type="number" min="0" step="0.1"><u>eventos/s</u></div></div>
   </div>
   <h3>Archive do evento bruto</h3>
-  <p class="sub">O archive guarda o evento bruto, não o achado. O volume sai do EPS, do tamanho do evento e da compressão.</p>
+  <p class="sub">O archive guarda o evento bruto, não o indexado. O volume sai do EPS, do tamanho do evento e da compressão.</p>
   <div class="cols">
     <div><label for="arm">Guardar o archive por</label><select id="arm">
       <option value="0">Sem archive</option><option value="3">3 meses</option><option value="6">6 meses</option>
@@ -289,7 +311,7 @@ tr.neg td{color:var(--desc)}
 <!-- ============ DIMENSIONAMENTO ============ -->
 <div class="card">
   <h2>Dimensionamento calculado pelos fabricantes</h2>
-  <p class="sub">Zabbix 7.4: faixa pela quantidade de métricas; disco pela fórmula de 90 bytes por valor guardado. Wazuh 5: disco pelos achados de cada tipo, mais 40 GB por categoria e 1 GB de CTI, com folga de 1,5 vez. Na OCI x86, 1 OCPU equivale a 2 vCPU.</p>
+  <p class="sub">Zabbix 7.4: faixa pela quantidade de métricas; disco pela fórmula de 90 bytes por valor guardado. Wazuh 5: disco pelos eventos indexados de cada tipo, mais 40 GB por categoria e 1 GB de CTI, com folga de 1,5 vez. Na OCI x86, 1 OCPU equivale a 2 vCPU.</p>
   <div class="cols">
     <div id="dimN"><table><thead><tr><th>NOC, Zabbix 7.4</th><th>Quantidade</th><th>Custo OCI / mês</th></tr></thead><tbody>
       <tr><td>Métricas monitoradas</td><td id="z_m"></td><td></td></tr>
@@ -302,7 +324,7 @@ tr.neg td{color:var(--desc)}
       <tr class="tot"><td>Infraestrutura do NOC</td><td></td><td id="z_tt"></td></tr>
     </tbody></table></div>
     <div id="dimS"><table><thead><tr><th>SOC, Wazuh 5</th><th>Quantidade</th><th>Custo OCI / mês</th></tr></thead><tbody>
-      <tr><td>Agentes e achados</td><td id="w_a" colspan="2" style="text-align:right"></td></tr>
+      <tr><td>Agentes e eventos indexados</td><td id="w_a" colspan="2" style="text-align:right"></td></tr>
       <tr><td>Porte do indexer</td><td id="w_t" colspan="2" style="text-align:right"></td></tr>
       <tr><td>Processador</td><td id="w_c"></td><td id="w_cc"></td></tr>
       <tr><td>Memória</td><td id="w_r"></td><td id="w_rc"></td></tr>
@@ -410,7 +432,7 @@ function montarTabelas(){
   '<option value="1"'+(t[3]==1?' selected':'')+'>Médio</option>'+
   '<option value="2"'+(t[3]==2?' selected':'')+'>Complexo</option></select>').join('');
   el('wz').innerHTML=
-  '<label>Tipo de endpoint</label><label style="text-align:right">Agentes</label><label style="text-align:right">Achados/s</label><label style="text-align:right">GB / 90 dias</label>'+
+  '<label>Tipo de endpoint</label><label style="text-align:right">Agentes</label><label style="text-align:right">Eventos indexados/s</label><label style="text-align:right">GB / 90 dias</label>'+
   W.map((w,i)=>'<div>'+esc(w[0])+'</div><input type="number" min="0" step="1" id="wa'+i+'" value="'+w[1]+'">'+
   '<input type="number" min="0" step="0.05" id="wf'+i+'" value="'+w[2]+'">'+
   '<input type="number" min="0" step="0.1" id="wg'+i+'" value="'+w[3]+'">').join('');
@@ -466,7 +488,31 @@ function rotuloSituacao(x){
   const base=x.status==='nao'?'Não incluso':'Incluso';
   return x.texto&&x.texto!==base&&x.status!=='nao'?x.texto:base;
 }
+const STATUS_TXT={incluso:'Incluso',nao:'Não incluso',addon:'Add-on',sim:'Sim'};
+function renderComparativo(op){
+  const box=el(op==='noc'?'cmpN':'cmpS');
+  const linhas=MATRIZ[op]||[];
+  if(!linhas.length){box.innerHTML='';return}
+  const niveis=linhas.filter(l=>l[0]==='nivel').map(l=>l[1]);
+  const sel=tierIdx(op);
+  const cabs=niveis.map((n,i)=>'<th'+(i===sel?' class="cmp-sel"':'')+'>'+esc(n)+(i===sel?' (escolhido)':'')+'</th>').join('');
+  let h='<h3 style="margin-top:14px">'+(op==='noc'?'NOC (Zabbix)':'SOC (Wazuh)')+'</h3><table><thead><tr><th>Item</th>'+cabs+'</tr></thead><tbody>';
+  let grupo=null;
+  const G={funcionalidade:'Funcionalidades',suporte:'Suporte',relatorio:'Relatórios'};
+  linhas.forEach(l=>{
+    if(l[0]==='nivel')return;
+    if(l[0]!==grupo){grupo=l[0];h+='<tr><td colspan="'+(niveis.length+1)+'" style="background:#f3f6f9;color:#5b6472;font-weight:600;font-size:13px">'+esc(G[l[0]]||l[0])+'</td></tr>'}
+    h+='<tr><td>'+esc(l[1])+'</td>';
+    niveis.forEach((n,i)=>{
+      const st=l[2+i]||'', txt=l[5+i]||'';
+      h+='<td'+(i===sel?' class="cmp-sel"':'')+'>'+(st?'<span class="chip '+esc(st)+'">'+esc(STATUS_TXT[st]||st)+'</span>':'')+(txt&&txt.toLowerCase()!==(STATUS_TXT[st]||'').toLowerCase()?'<br><span style="color:#5b6472;font-size:12px">'+esc(txt)+'</span>':'')+'</td>';
+    });
+    h+='</tr>';
+  });
+  box.innerHTML=h+'</tbody></table>';
+}
 function renderEscopo(op){
+  renderComparativo(op);
   const box=el(op==='noc'?'escN':'escS');
   if(!MATRIZ[op].length){box.innerHTML='<p class="muted">Matriz de tiers não carregada.</p>';return}
   const t=tierIdx(op), niveis=MATRIZ[op].filter(r=>r[0]==='nivel');
@@ -570,7 +616,7 @@ function calc(){
   set('z_b',gbf(zBk));set('z_bc',brl(zc[3]));
   set('z_px',int(loc)+' proxy(ies)');set('z_pxc','R$ 0,00');
   set('z_tt',brl(nInf));
-  set('w_a',int(ag)+' agentes · '+d2(fps)+' achados/s');
+  set('w_a',int(ag)+' agentes · '+d2(fps)+' eventos indexados/s');
   set('w_t',(aio?'Mínimo':'Recomendado')+' — '+int(wCpu*pv('oci_vcpu_por_ocpu'))+' vCPU e '+int(wRam)+' GiB');
   set('w_c',fm(wCpu,wCpu%1?1:0)+' OCPU');set('w_cc',brl(wc[0]));
   set('w_r',int(wRam)+' GB');set('w_rc',brl(wc[1]));

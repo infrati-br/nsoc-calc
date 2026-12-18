@@ -192,6 +192,14 @@ def create_app(config: Config | None = None, banco=None) -> Flask:
     def pagina_documentacao():
         return pagina_estatica("documentacao.html")
 
+    @app.get("/tiers")
+    def pagina_tiers():
+        return pagina_estatica("tiers.html")
+
+    @app.get("/graficos")
+    def pagina_graficos():
+        return pagina_estatica("graficos.html")
+
     @app.get("/api/auditoria")
     def listar_auditoria():
         linhas, _ = db.run(

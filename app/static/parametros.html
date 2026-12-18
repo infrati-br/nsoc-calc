@@ -107,14 +107,18 @@ textarea:focus{outline:2px solid var(--tinta);outline-offset:1px}
 .historico td{font-size:14px}
 .historico .valor{max-width:200px;overflow:hidden;text-overflow:ellipsis;font-size:13px}
 .vazio{color:var(--tinta-2)}
+nav .sep{display:inline-block;width:1px;height:14px;background:#dde2ea;margin:0 8px;vertical-align:middle}
 </style>
 </head>
 <body>
 <header class="topo">
   <h1>Parâmetros</h1>
   <nav aria-label="Páginas">
-    <a href="/">Calculadora</a>
+    <a href="/">Orçamento</a>
+    <a href="/tiers">Tiers</a>
     <a href="/parametros" aria-current="page">Parâmetros</a>
+    <span class="sep" aria-hidden="true"></span>
+    <a href="/graficos">Gráficos</a>
     <a href="/documentacao">Documentação</a>
   </nav>
 </header>
@@ -168,7 +172,7 @@ const el=id=>document.getElementById(id);
 const GRUPOS={noc:'NOC (Zabbix)',soc:'SOC (Wazuh)',time:'Time',margem:'Markup, impostos e margem',desconto:'Desconto por volume',infra:'Infraestrutura OCI',formula:'Fórmulas e premissas técnicas'};
 const AJUDA={
   inventario:'Colunas: [nome, descrição, quantidade, complexidade]. Complexidade: 0 = Simples, 1 = Médio, 2 = Complexo.',
-  wazuh_endpoints:'Colunas: [tipo, agentes, achados por segundo, GB por 90 dias].',
+  wazuh_endpoints:'Colunas: [tipo, agentes, eventos indexados por segundo, GB por 90 dias].',
   zabbix_hw:'Colunas: [limite de métricas, nome, vCPU, RAM em GB]. Limites em ordem crescente. A primeira faixa que cabe no volume é usada.',
   zabbix_cloud:'Colunas: [limite de NVPS, nome, preço mensal em US$]. Limites em ordem crescente. Usado como referência de mercado.'
 };
@@ -312,7 +316,7 @@ el('tabelas').addEventListener('click',e=>{
 
 function renderTabelas(){
   el('tabelas').className='';
-  el('tabelas').innerHTML=TABELAS.map(t=>
+  el('tabelas').innerHTML='<p class="ajuda">Os tiers de implementação (NOC e SOC) agora são editados na página <a href="/tiers">Tiers</a>.</p>'+TABELAS.filter(t=>!MATRIZ_CHAVES.includes(t.chave)).map(t=>
     '<div class="bloco" data-tab="'+esc(t.chave)+'">'+
     '<div class="cab"><h3>'+esc(t.rotulo)+'</h3></div>'+
     '<div class="meta">'+esc(t.chave)+'. Fonte: '+esc(t.fonte)+'</div>'+

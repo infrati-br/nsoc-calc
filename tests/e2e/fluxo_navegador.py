@@ -44,7 +44,7 @@ async def main():
         pp.on("pageerror", lambda e: erros.append("PARAM PAGEERROR " + str(e)))
         await pp.goto(BASE + "/parametros"); await pp.wait_for_timeout(900)
         ok("parametros: lista agrupada", await pp.locator("#params input[data-chave]").count() == 53)
-        ok("parametros: tabelas carregadas", await pp.locator("#tabelas textarea, #tabelas table.matriz").count() == 6)
+        ok("parametros: tabelas carregadas", await pp.locator("#tabelas textarea, #tabelas table.matriz").count() == 4)
         ok("parametros: historico visivel", await pp.locator("#auditoria").count() == 1)
         # altera dias_por_mes de 30 para 31 e grava
         await pp.fill("input[data-chave=dias_por_mes]", "31")
