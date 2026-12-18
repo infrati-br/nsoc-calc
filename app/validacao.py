@@ -140,11 +140,42 @@ def _zabbix_cloud(linhas):
     _crescente(linhas, 0, "faixas Zabbix Cloud")
 
 
+def _tiers(linhas):
+    """Matriz de tiers: [tipo, nome, status T1..T3, texto T1..T3]."""
+    STATUS = {"incluso", "nao", "addon", "sim", ""}
+    TIPOS = {"nivel", "funcionalidade", "suporte", "relatorio"}
+    for l in linhas:
+        _linha(l, 8, "matriz de tiers")
+        if l[0] not in TIPOS:
+            raise ErroHttp(400, "Tipo de linha inválido na matriz de tiers.")
+        _txt(l[1], "nome", 120)
+        if l[0] == "nivel":
+            if any(x not in ("", None) for x in l[2:]):
+                raise ErroHttp(400, "Linha de nível não aceita status.")
+            continue
+        for st in l[2:5]:
+            if st not in STATUS - {""}:
+                raise ErroHttp(400, "Status inválido na matriz de tiers.")
+        for tx in l[5:8]:
+            if tx not in (None, ""):
+                _txt(tx, "texto do tier", 120)
+
+
+def _setup_soc(linhas):
+    for l in linhas:
+        _linha(l, 2, "setup por endpoint")
+        _txt(l[0], "tipo de endpoint", 60)
+        _num(l[1], "horas por endpoint", 0, 100)
+
+
 VALIDADORES_TABELA = {
     "inventario": _inventario,
     "wazuh_endpoints": _wazuh,
     "zabbix_hw": _zabbix_hw,
     "zabbix_cloud": _zabbix_cloud,
+    "tiers_noc": _tiers,
+    "tiers_soc": _tiers,
+    "setup_soc_endpoint": _setup_soc,
 }
 
 
