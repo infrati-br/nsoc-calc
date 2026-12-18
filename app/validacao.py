@@ -161,13 +161,6 @@ def _tiers(linhas):
                 _txt(tx, "texto do tier", 120)
 
 
-def _setup_soc(linhas):
-    for l in linhas:
-        _linha(l, 2, "setup por endpoint")
-        _txt(l[0], "tipo de endpoint", 60)
-        _num(l[1], "horas por endpoint", 0, 100)
-
-
 VALIDADORES_TABELA = {
     "inventario": _inventario,
     "wazuh_endpoints": _wazuh,
@@ -175,7 +168,6 @@ VALIDADORES_TABELA = {
     "zabbix_cloud": _zabbix_cloud,
     "tiers_noc": _tiers,
     "tiers_soc": _tiers,
-    "setup_soc_endpoint": _setup_soc,
 }
 
 

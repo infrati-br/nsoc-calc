@@ -177,10 +177,9 @@ tr.neg td{color:var(--desc)}
   <h2>NOC: o que será monitorado</h2>
   <div class="grid" id="inv" style="grid-template-columns:1fr 92px 128px"></div>
   <h3>Localidades e proxies</h3>
-  <p class="sub">Cada localidade recebe ao menos um proxy. O proxy roda no cliente, então não gera custo de infraestrutura para nós, mas consome horas de implantação.</p>
+  <p class="sub">Cada localidade recebe ao menos um proxy. O proxy roda no cliente, então não gera custo de infraestrutura para nós.</p>
   <div class="cols">
     <div><label for="loc">Localidades do cliente</label><div class="fx"><input id="loc" type="number" min="0" step="1" value="1"><u>locais</u></div></div>
-    <div><label for="hprox">Horas de setup por proxy</label><div class="fx"><input id="hprox" type="number" min="0" step="0.5"><u>horas</u></div></div>
     <div><label>Proxies e custo de infraestrutura</label><div class="fx"><input id="proxOut" type="text" disabled></div></div>
   </div>
   <h3>Coleta e retenção</h3>
@@ -278,8 +277,6 @@ tr.neg td{color:var(--desc)}
     <div><label for="mk2">Markup sobre o custo do time</label><div class="fx"><input id="mk2" type="number" min="0" step="1"><u>%</u></div></div>
     <div><label for="ms">Markup sobre o custo do setup</label><div class="fx"><input id="ms" type="number" min="0" step="1"><u>%</u></div></div>
     <div><label for="tx">Impostos sobre o preço final</label><div class="fx"><input id="tx" type="number" min="0" max="95" step="0.5"><u>%</u></div></div>
-    <div><label for="hn">Horas de setup base do NOC</label><div class="fx"><input id="hn" type="number" min="0" step="1"><u>horas</u></div></div>
-    <div><label for="hs">Horas de setup base do SOC</label><div class="fx"><input id="hs" type="number" min="0" step="1"><u>horas</u></div></div>
     <div><label for="ch">Custo da hora de setup</label><div class="fx"><u>R$</u><input id="ch" type="number" min="0" step="0.01"><u>/h</u></div></div>
     <div><label for="margemin">Margem mínima aceitável</label><div class="fx"><input id="margemin" type="number" min="0" max="100" step="1"><u>%</u></div></div>
     <div><label for="fxr">Câmbio, só para converter o fabricante</label><div class="fx"><u>R$</u><input id="fxr" type="number" min="0.01" step="0.01"><u>/ US$</u></div></div>
@@ -417,8 +414,8 @@ function montarTabelas(){
   '<input type="number" min="0" step="0.05" id="wf'+i+'" value="'+w[2]+'">'+
   '<input type="number" min="0" step="0.1" id="wg'+i+'" value="'+w[3]+'">').join('');
 }
-const PKEYS=['lv0','lv1','lv2','iv','hdz','tdy','bkp','hprox','epa','wret','evb','cmp','pool','occ','split','cn','cs',
-'ch','mk1','mk2','ms','tx','hn','hs','mo','margemin','fxr','dnl1','dnl2','dnp1','dnp2','dnp3','dsl1','dsl2','dsp1','dsp2','dsp3',
+const PKEYS=['lv0','lv1','lv2','iv','hdz','tdy','bkp','epa','wret','evb','cmp','pool','occ','split','cn','cs',
+'ch','mk1','mk2','ms','tx','mo','margemin','fxr','dnl1','dnl2','dnp1','dnp2','dnp3','dsl1','dsl2','dsp1','dsp2','dsp3',
 'oci_cpu','oci_ram','oci_blk','oci_arc'];
 let PAR={};
 
@@ -454,10 +451,11 @@ function cap(ids,msg,share){
 const line=(l,v)=>'<div class="row"><span>'+l+'</span><b>'+v+'</b></div>';
 
 let LAST={};
-let MATRIZ={noc:[],soc:[]}, SETUP_SOC={}, ADDS={noc:[],soc:[]};
-const NIVEL_SETUP=['setup_noc_simples','setup_noc_medio','setup_noc_complexo'];
+let MATRIZ={noc:[],soc:[]}, ADDS={noc:[],soc:[]};
 const SITUACAO={incluso:'Incluso',nao:'Não incluso',addon:'Add-on',sim:'Incluso',nao2:'Não incluso'};
 function tierIdx(op){return parseInt(el(op==='noc'?'tierN':'tierS').value)||0}
+// Horas de implantação do tier (0=T1, 1=T2, 2=T3), vindas dos parâmetros setup_tier_t1..t3
+function setupHoras(i){return pv('setup_tier_t'+(i+1))}
 function addonsDoTier(op,t){return MATRIZ[op].filter(r=>r[0]==='funcionalidade'&&r[2+t]==='addon').map(r=>r[1])}
 function linhasTier(op,t){
   return MATRIZ[op].filter(r=>r[0]!=='nivel').map(r=>({tipo:r[0],nome:r[1],status:r[2+t],texto:r[5+t]||'',sel:r[0]==='funcionalidade'&&r[2+t]==='addon'&&ADDS[op].includes(r[1])}));
@@ -502,10 +500,9 @@ function calc(){
   ['secS','opS','uS','dimS','jw'].forEach(i=>el(i).style.display=sOn?'':'none');
 
   const lv=[g('lv0'),g('lv1'),g('lv2')], iv=Math.max(1,g('iv'));
-  let hosts=0, metrics=0, det=[], setupItensN=0, horasN=[];
+  let hosts=0, metrics=0, det=[];
   T.forEach((t,i)=>{const q=g('q'+i), n=parseInt(el('l'+i).value);hosts+=q;metrics+=q*lv[n];
-    const hq=q*pv(NIVEL_SETUP[n]);setupItensN+=hq;
-    if(q>0){det.push({grupo:t[0],qtd:q,nivel:['Simples','Médio','Complexo'][n]});horasN.push([t[0],q,+hq.toFixed(2)])}});
+    if(q>0)det.push({grupo:t[0],qtd:q,nivel:['Simples','Médio','Complexo'][n]})});
   const nvps=metrics/iv;
 
   const zt=ZT.find(t=>metrics<=t[0])||ZT[ZT.length-1];
@@ -513,13 +510,12 @@ function calc(){
   const zDisk=zHist+zTr, zBk=zDisk*g('bkp')/100, zCpu=zt[2]/pv('oci_vcpu_por_ocpu'), zRam=zt[3];
   const oc=g('oci_cpu'), orm=g('oci_ram'), obl=g('oci_blk'), oar=g('oci_arc');
   const zc=[zCpu*oc, zRam*orm, zDisk*obl, zBk*oar], nInf=zc[0]+zc[1]+zc[2]+zc[3];
-  const loc=g('loc'), hProx=loc*g('hprox');
+  const loc=g('loc');
   el('proxOut').value=int(loc)+' proxy(ies) · R$ 0,00 de infraestrutura';
 
-  let ag=0, fps=0, g90=0, cats=0, wdet=[], setupItensS=0, horasS=[];
+  let ag=0, fps=0, g90=0, cats=0, wdet=[];
   W.forEach((w,i)=>{const a=g('wa'+i);ag+=a;fps+=a*g('wf'+i);g90+=a*g('wg'+i);
-    const hs_=a*(SETUP_SOC[w[0]]||0);setupItensS+=hs_;
-    if(a>0){cats++;wdet.push({tipo:w[0],agentes:a});horasS.push([w[0],a,+hs_.toFixed(2)])}});
+    if(a>0){cats++;wdet.push({tipo:w[0],agentes:a})}});
   const wData=(g90*g('wret')/90+cats*pv('wazuh_gb_categoria')+pv('wazuh_gb_cti'))*g('rep'), wDisk=wData*pv('wazuh_fator_disco');
   const aio=ag<=pv('wazuh_aio_limite'), wCpu=(aio?pv('wazuh_vcpu_min'):pv('wazuh_vcpu_rec'))/pv('oci_vcpu_por_ocpu'), wRam=aio?pv('wazuh_ram_min'):pv('wazuh_ram_rec');
   const epsC=ag*g('epa'), arm=parseFloat(el('arm').value)||0;
@@ -557,8 +553,9 @@ function calc(){
     set(p+'mc',brl(i+t));set(p+'mp',brl(mp));
     return r;
   }
-  const N=op('N',nOn,nInf,nOp,g('hn')+hProx+setupItensN,dN[0]);
-  const S=op('S',sOn,sInf,sOp,g('hs')+setupItensS,dS[0]);
+  const hN=setupHoras(tierIdx('noc')), hS=setupHoras(tierIdx('soc'));
+  const N=op('N',nOn,nInf,nOp,hN,dN[0]);
+  const S=op('S',sOn,sInf,sOp,hS,dS[0]);
 
   const mg=g('mk2')/(100+g('mk2'))*100;
   set('mkmsg','Markup não é margem: '+pc(g('mk2'))+' de markup sobre o custo equivale a '+pc(mg)+' de margem bruta antes dos impostos.');
@@ -614,7 +611,7 @@ function calc(){
 
   const tN=tierIdx('noc'), tS=tierIdx('soc');
   const escopo={noc:escopoSnapshot('noc',tN),soc:escopoSnapshot('soc',tS),
-    horas:{base_noc:+g('hn').toFixed(2),proxies:+hProx.toFixed(2),itens_noc:horasN,base_soc:+g('hs').toFixed(2),itens_soc:horasS,total_noc:+(g('hn')+hProx+setupItensN).toFixed(2),total_soc:+(g('hs')+setupItensS).toFixed(2)}};
+    horas:{noc:hN,soc:hS,tier_noc:tN+1,tier_soc:tS+1}};
   LAST={entrada:{servico:svc,cliente:el('cliente').value,meses:mo,localidades:loc,dispositivos:det,
     agentes:wdet,archive_meses:arm,nos_indexer:g('rep')},
     resultado:{dispositivos:hosts,metricas:metrics,nvps:+nvps.toFixed(2),eps:+epsC.toFixed(1),
@@ -633,7 +630,7 @@ async function load(){
     if(!rt.ok)throw new Error(tj.erro||'Falha ao carregar as tabelas');
     const tab={};tj.forEach(t=>tab[t.chave]=t.dados);
     T=tab.inventario||[];W=tab.wazuh_endpoints||[];ZT=tab.zabbix_hw||[];CT=tab.zabbix_cloud||[];montarTabelas();
-    MATRIZ={noc:tab.tiers_noc||[],soc:tab.tiers_soc||[]};SETUP_SOC=Object.fromEntries((tab.setup_soc_endpoint||[]).map(x=>[x[0],x[1]]));
+    MATRIZ={noc:tab.tiers_noc||[],soc:tab.tiers_soc||[]};
     ['noc','soc'].forEach(op=>{const sel=el(op==='noc'?'tierN':'tierS');const cur=sel.value||'0';
       sel.innerHTML=MATRIZ[op].filter(r=>r[0]==='nivel').map((r,i)=>'<option value="'+i+'">'+esc(r[1])+'</option>').join('');sel.value=cur});
     renderEscopo('noc');renderEscopo('soc');
@@ -732,14 +729,9 @@ function escopoFolha(d,exec,temN,temS){
   h+='<p class="aviso">Add-ons são cobrados à parte e não estão incluídos na mensalidade nem no setup desta proposta.</p>';
   if(!exec&&E.horas){
     const H=E.horas;
-    h+='<h2>Horas de implantação (uso interno)</h2><table><thead><tr><th>Item</th><th class="n">Qtd</th><th class="n">Horas</th></tr></thead><tbody>'+
-      (temN?'<tr><td>Base do NOC</td><td class="n">—</td><td class="n">'+numPt(H.base_noc,2)+'</td></tr>'+
-        '<tr><td>Proxies de localidade</td><td class="n">—</td><td class="n">'+numPt(H.proxies,2)+'</td></tr>'+
-        H.itens_noc.map(x=>'<tr><td>'+esc(x[0])+'</td><td class="n">'+numPt(x[1],0)+'</td><td class="n">'+numPt(x[2],2)+'</td></tr>').join('')+
-        '<tr class="tot"><td>Total NOC</td><td></td><td class="n">'+numPt(H.total_noc,2)+'</td></tr>':'')+
-      (temS?'<tr><td>Base do SOC</td><td class="n">—</td><td class="n">'+numPt(H.base_soc,2)+'</td></tr>'+
-        H.itens_soc.map(x=>'<tr><td>'+esc(x[0])+'</td><td class="n">'+numPt(x[1],0)+'</td><td class="n">'+numPt(x[2],2)+'</td></tr>').join('')+
-        '<tr class="tot"><td>Total SOC</td><td></td><td class="n">'+numPt(H.total_soc,2)+'</td></tr>':'')+
+    h+='<h2>Horas de implantação (uso interno)</h2><table><thead><tr><th>Operação</th><th>Tier</th><th class="n">Horas</th></tr></thead><tbody>'+
+      (temN?'<tr><td>NOC</td><td>T'+H.tier_noc+'</td><td class="n">'+numPt(H.noc,2)+'</td></tr>':'')+
+      (temS?'<tr><td>SOC</td><td>T'+H.tier_soc+'</td><td class="n">'+numPt(H.soc,2)+'</td></tr>':'')+
       '</tbody></table>'}
   return h;
 }

@@ -44,7 +44,7 @@ th{background:#f3f6f9}
   <li><a href="#noc">NOC: dimensionamento do Zabbix</a></li>
   <li><a href="#soc">SOC: dimensionamento do Wazuh</a></li>
   <li><a href="#time">Custo do time e custo por unidade</a></li>
-  <li><a href="#setup">Horas de setup por item</a></li>
+  <li><a href="#setup">Horas de implantação por tier</a></li>
   <li><a href="#escopo">Escopo por tier e add-ons</a></li>
   <li><a href="#preco">Preço, setup e desconto</a></li>
   <li><a href="#margem">Margem e markup</a></li>
@@ -101,9 +101,7 @@ RAM (GB) = RAM da faixa</pre>
           + disco total × preço do GB de bloco
           + backup × preço do GB de archive</pre>
 <h3>Proxies</h3>
-<p>Cada localidade tem pelo menos 1 proxy. O proxy roda no cliente, então <b>não gera custo de infraestrutura</b> para nós. Ele consome horas de implantação:</p>
-<pre>horas de setup dos proxies = localidades × horas por proxy</pre>
-<p>As horas entram no setup do NOC, e não na infraestrutura.</p>
+<p>Cada localidade tem pelo menos 1 proxy. O proxy roda no cliente, então <b>não gera custo de infraestrutura</b> para nós. As horas de implantação não dependem da quantidade de localidades: são as horas do tier (seção 6).</p>
 
 <h2 id="soc">4. SOC: dimensionamento do Wazuh</h2>
 <h3>Dados no indexer</h3>
@@ -139,11 +137,10 @@ custo do time do cliente, SOC = EPS do cliente × custo por EPS</pre>
 <p>Com isso, o custo de cada dispositivo é direto. Um dispositivo custa o seu NVPS multiplicado pelo custo por NVPS, e um agente custa o seu EPS multiplicado pelo custo por EPS.</p>
 <pre>custo por dispositivo = NVPS do dispositivo × custo por NVPS</pre>
 
-<h2 id="setup">6. Horas de setup por item</h2>
-<p>O setup do NOC e do SOC é calculado item a item. Cada item do inventário gera horas pelo seu nível de complexidade, e o total de horas alimenta o custo do setup e o escopo de horas do projeto.</p>
-<pre>horas NOC = base do NOC (hn) + horas por proxy × localidades + Σ (quantidade do item × horas do nível do item)
-horas SOC = base do SOC (hs) + Σ (agentes do tipo × horas por endpoint do tipo)</pre>
-<p>Horas por item, editáveis em Parâmetros: Simples 0,25 h, Médio 1 h e Complexo 3 h (setup_noc_simples, setup_noc_medio e setup_noc_complexo). Endpoints do SOC: servidores 1 h, estações de trabalho 0,5 h e equipamentos de rede 1,5 h (tabela setup_soc_endpoint). São premissas de implantação, ajustáveis conforme a experiência do time.</p>
+<h2 id="setup">6. Horas de implantação por tier</h2>
+<p>O setup não depende do tamanho do inventário. Cada tier tem uma quantidade fixa de horas de implantação, e a operação (NOC ou SOC) usa as horas do tier escolhido para ela.</p>
+<pre>horas de setup da operação = horas do tier escolhido</pre>
+<p>Valores iniciais, editáveis em Parâmetros: Tier 1 = 40 h, Tier 2 = 60 h e Tier 3 = 80 h (setup_tier_t1, setup_tier_t2 e setup_tier_t3). Eles são premissas de implantação e serão ajustados conforme a experiência do time.</p>
 
 <h2 id="escopo">7. Escopo por tier e add-ons</h2>
 <p>Cada operação (NOC e SOC) tem um tier de implementação. O tier define, para cada funcionalidade, suporte e relatório, se está incluso, não incluso ou se é add-on. A matriz fica na página de Parâmetros, onde é possível adicionar, remover e renomear itens e tiers.</p>
@@ -153,7 +150,7 @@ horas SOC = base do SOC (hs) + Σ (agentes do tipo × horas por endpoint do tipo
 <h2 id="preco">8. Preço, setup e desconto</h2>
 <h3>Custo do setup</h3>
 <pre>setup (custo) = horas de setup × custo da hora de setup (ch)</pre>
-<p>As horas do setup do NOC somam a base (<code>hn</code>), os proxies e os itens da seção 6. As horas do SOC somam a base (<code>hs</code>) e os endpoints.</p>
+<p>As horas do setup de cada operação são as horas do tier escolhido para ela (seção 6).</p>
 <h3>Preço da infraestrutura, do time e do setup</h3>
 <pre>preço infra = custo infra × (1 + markup infra) ÷ (1 − impostos)
 preço time  = custo time  × (1 + markup time)  ÷ (1 − impostos)
