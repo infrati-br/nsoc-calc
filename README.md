@@ -1,1 +1,48 @@
-# nsoc-calc
+# Calculadora NOC/SOC (Python + Docker)
+
+Versão Python da calculadora de precificação NOC (Zabbix) e SOC (Wazuh). Usa o mesmo front-end e as mesmas regras da versão Worker, e o mesmo banco: Cloudflare D1, `calc-noc-soc`.
+
+## Estrutura
+
+```
+app/
+  web.py        rotas Flask (mesmas da versão Worker)
+  d1.py         cliente do D1 pela API REST
+  validacao.py  regras de entrada, sem banco e sem rede
+  config.py     variáveis de ambiente
+  static/       página e logotipo
+tests/          108 testes unitários e de segurança (pytest); e2e em tests/e2e (ver abaixo)
+schema.sql      estrutura do banco (referência)
+seed.sql        parâmetros iniciais (referência)
+```
+
+## Pré-requisitos
+
+1. **Docker e Docker Compose** no servidor 10.0.1.100.
+2. **API token do Cloudflare** com permissão **Account → D1 → Edit**, na conta INFRATI. Guarde o valor; ele não aparece de novo.
+3. **Aplicação Access** protegendo o nome por onde a equipe vai acessar (ex.: `calc.infrati.cloud`). É ela que exige o login; a aplicação não verifica o token sozinha.
+
+## Instalação
+
+```bash
+cp .env.example .env        # preencha CF_API_TOKEN
+docker compose up -d --build
+curl http://127.0.0.1:8000/api/saude   # deve responder {"ok":true,...}
+```
+
+## Como a equipe acessa
+
+O login é feito pelo **Cloudflare Access**, na frente do túnel. A aplicação escuta só em `127.0.0.1:8000`, então a única entrada é o **Cloudflare Tunnel (cloudflared)**, apontando para `http://localhost:8000`, com o nome `calc.infrati.cloud`. Quem fez cada alteração é lido do cabeçalho `Cf-Access-Authenticated-User-Email`, que o Access envia. **Importante:** a aplicação não confere o token do Access. Se alguém conseguir falar com a porta 8000 sem passar pelo túnel, não há barreira de login. Por isso a porta fica só no localhost.
+
+## Testes
+
+```bash
+pip install -r requirements.txt pytest
+pytest -q
+```
+
+## Limitações conhecidas
+
+- **Banco:** o D1 é SQLite. A regra da equipe pede MariaDB ou PostgreSQL. Por enquanto continua no D1, como combinado. Para migrar ao PostgreSQL em 10.0.1.101, basta trocar a classe `D1` por um driver equivalente com o mesmo método `run(sql, params)`, e trocar `?` por `%s`.
+- **Transação:** a API REST do D1 executa uma instrução por vez. A alteração de parâmetro e o registro de auditoria são duas chamadas; se a segunda falhar, a alteração fica sem registro. O erro é logado.
+- **Exclusão de propostas** não entra na auditoria.

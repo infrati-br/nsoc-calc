@@ -1,0 +1,203 @@
+"""Aplicacao Flask: mesmas rotas e regras da versao Worker."""
+import base64
+import json
+import logging
+import os
+
+from flask import Flask, Response, g, jsonify, request
+from werkzeug.exceptions import HTTPException
+
+from . import validacao as v
+from .config import Config
+from .d1 import D1
+from .erros import ErroHttp
+
+VERSAO = "1.1.0"
+log = logging.getLogger("noc_soc")
+
+CABECALHOS_SEGURANCA = {
+    "Content-Security-Policy": (
+        "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+        "img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Strict-Transport-Security": "max-age=31536000",
+}
+
+SQL_PARAMETROS = (
+    "SELECT chave, valor, unidade, grupo, rotulo, fonte, status, atualizado_em "
+    "FROM parametros ORDER BY grupo, chave"
+)
+
+
+def carregar_pagina() -> str:
+    pasta = os.path.join(os.path.dirname(__file__), "static")
+    with open(os.path.join(pasta, "index.html"), encoding="utf-8") as f:
+        html = f.read()
+    with open(os.path.join(pasta, "logo-infrati.png"), "rb") as f:
+        logo = "data:image/png;base64," + base64.b64encode(f.read()).decode()
+    return html.replace("__LOGO_SRC__", logo)
+
+
+def pagina_estatica(nome: str) -> Response:
+    pasta = os.path.join(os.path.dirname(__file__), "static")
+    with open(os.path.join(pasta, nome), encoding="utf-8") as f:
+        return Response(f.read(), mimetype="text/html", headers={"Content-Type": "text/html; charset=utf-8"})
+
+
+def create_app(config: Config | None = None, banco=None) -> Flask:
+    cfg = config or Config.from_env()
+    db = banco or D1(cfg.cf_account, cfg.d1_db, cfg.cf_token)
+    pagina = carregar_pagina()
+
+    # Sem rota /static: as paginas sao servidas por nome fixo, atras do Access.
+    app = Flask(__name__, static_folder=None)
+    app.config["MAX_CONTENT_LENGTH"] = v.LIMITE_CORPO
+
+    def exigir_json():
+        if request.mimetype != "application/json":
+            raise ErroHttp(415, "Envie JSON.")
+
+    def ler_json():
+        exigir_json()
+        try:
+            return request.get_json(force=True, silent=False)
+        except HTTPException:
+            raise  # ex.: 413, corpo grande demais
+        except Exception:
+            raise ErroHttp(400, "JSON invalido.")
+
+    @app.before_request
+    def autenticar():
+        if request.path == "/api/saude" and request.method == "GET":
+            return None
+        # Quem fez a alteracao: e-mail que o Cloudflare Access envia. Sem AUD.
+        g.usuario = request.headers.get("Cf-Access-Authenticated-User-Email") or "desconhecido"
+        return None
+
+    @app.after_request
+    def cabecalhos(resp):
+        for nome, valor in CABECALHOS_SEGURANCA.items():
+            resp.headers[nome] = valor
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    @app.errorhandler(ErroHttp)
+    def erro_app(e):
+        return jsonify(erro=e.mensagem), e.status
+
+    @app.errorhandler(HTTPException)
+    def erro_http(e):
+        mensagens = {413: "Corpo grande demais.", 404: "Rota nao encontrada.", 405: "Metodo nao permitido."}
+        return jsonify(erro=mensagens.get(e.code, e.description)), e.code
+
+    @app.errorhandler(Exception)
+    def erro_interno(e):
+        log.exception("erro interno: %s", e)
+        return jsonify(erro="Erro interno. Veja os logs do servidor."), 500
+
+    @app.get("/api/saude")
+    def saude():
+        return jsonify(ok=True, versao=VERSAO)
+
+    @app.get("/")
+    @app.get("/index.html")
+    def pagina_inicial():
+        return Response(pagina, mimetype="text/html", headers={"Content-Type": "text/html; charset=utf-8"})
+
+    @app.get("/api/parametros")
+    def listar_parametros():
+        linhas, _ = db.run(SQL_PARAMETROS)
+        return jsonify(linhas)
+
+    @app.put("/api/parametros")
+    def gravar_parametros():
+        linhas, _ = db.run(SQL_PARAMETROS)
+        atuais = {r["chave"]: float(r["valor"]) for r in linhas}
+        mudancas = v.parametros_para_gravar(ler_json(), atuais)
+        for chave, anterior, novo in mudancas:
+            db.run("UPDATE parametros SET valor = ?, atualizado_em = datetime('now') WHERE chave = ?", (novo, chave))
+            db.run(
+                "INSERT INTO auditoria (chave, valor_anterior, valor_novo, usuario) VALUES (?, ?, ?, ?)",
+                (chave, anterior, novo, g.usuario),
+            )
+        return jsonify(alterados=len(mudancas))
+
+    @app.get("/api/propostas")
+    def listar_propostas():
+        linhas, _ = db.run(
+            "SELECT id, cliente, servico, resultado, criado_por, criado_em FROM propostas ORDER BY id DESC LIMIT 50"
+        )
+        return jsonify(linhas)
+
+    @app.post("/api/propostas")
+    def criar_proposta():
+        cliente, servico, entrada, parametros, resultado = v.proposta_campos(ler_json())
+        _, meta = db.run(
+            "INSERT INTO propostas (cliente, servico, entrada, parametros, resultado, criado_por) VALUES (?, ?, ?, ?, ?, ?)",
+            (cliente, servico, entrada, parametros, resultado, g.usuario),
+        )
+        return jsonify(id=meta.get("last_row_id"))
+
+    @app.get("/api/propostas/<pid>")
+    def obter_proposta(pid):
+        pid = v.id_proposta(pid)
+        linhas, _ = db.run("SELECT * FROM propostas WHERE id = ?", (pid,))
+        if not linhas:
+            return jsonify(erro="Proposta nao encontrada."), 404
+        return jsonify(linhas[0])
+
+    @app.delete("/api/propostas/<pid>")
+    def excluir_proposta(pid):
+        # Cabecalho personalizado: um site externo nao consegue envia-lo sem CORS.
+        if request.headers.get("X-Requested-With") != "calc":
+            raise ErroHttp(400, "Requisicao invalida.")
+        pid = v.id_proposta(pid)
+        _, meta = db.run("DELETE FROM propostas WHERE id = ?", (pid,))
+        return jsonify(excluidas=meta.get("changes", 0), id=pid, excluido_por=g.usuario)
+
+    @app.get("/api/tabelas")
+    def listar_tabelas():
+        linhas, _ = db.run("SELECT chave, json, rotulo, fonte, status, atualizado_em FROM tabelas ORDER BY chave")
+        return jsonify([{**{k: l[k] for k in ("chave", "rotulo", "fonte", "status", "atualizado_em")},
+                         "dados": json.loads(l["json"])} for l in linhas])
+
+    @app.put("/api/tabelas/<chave>")
+    def gravar_tabela(chave):
+        corpo = ler_json()
+        if not isinstance(corpo, dict):
+            raise ErroHttp(400, "Dados invalidos.")
+        linhas, _ = db.run("SELECT json FROM tabelas WHERE chave = ?", (chave,))
+        if not linhas:
+            raise ErroHttp(404, "Tabela desconhecida.")
+        novo = v.tabela_para_gravar(chave, corpo.get("dados"))
+        anterior = linhas[0]["json"]
+        if anterior == novo:
+            return jsonify(alterada=False)
+        db.run("UPDATE tabelas SET json = ?, atualizado_em = datetime('now') WHERE chave = ?", (novo, chave))
+        db.run(
+            "INSERT INTO auditoria (chave, valor_anterior, valor_novo, usuario) VALUES (?, ?, ?, ?)",
+            ("tabela:" + chave, anterior, novo, g.usuario),
+        )
+        return jsonify(alterada=True)
+
+    @app.get("/parametros")
+    def pagina_parametros():
+        return pagina_estatica("parametros.html")
+
+    @app.get("/documentacao")
+    def pagina_documentacao():
+        return pagina_estatica("documentacao.html")
+
+    @app.get("/api/auditoria")
+    def listar_auditoria():
+        linhas, _ = db.run(
+            "SELECT a.chave, p.rotulo, a.valor_anterior, a.valor_novo, a.usuario, a.em "
+            "FROM auditoria a LEFT JOIN parametros p ON p.chave = a.chave ORDER BY a.id DESC LIMIT 200"
+        )
+        return jsonify(linhas)
+
+    return app

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Documentação · Calculadora NOC/SOC</title>
+<style>
+:root{--bg:#f6f7f9;--surface:#fff;--text:#14181f;--text-2:#5b6472;--border:#dde2ea;--accent:#0b5ea8;--warn:#9a6700}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.6 system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text)}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px}
+h1{font-size:22px;margin:0}
+nav a{color:var(--accent);text-decoration:none;margin-left:14px}
+nav a:hover{text-decoration:underline}
+h2{font-size:18px;margin:34px 0 6px;padding-bottom:6px;border-bottom:2px solid var(--accent)}
+h3{font-size:15px;margin:20px 0 4px}
+p,li{color:var(--text)}
+.lead{color:var(--text-2)}
+pre{background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px 14px;overflow-x:auto;font:13px/1.5 Consolas,monospace;margin:8px 0}
+code{font:13px Consolas,monospace;background:#eef1f5;padding:1px 5px;border-radius:4px}
+table{width:100%;border-collapse:collapse;margin:8px 0;background:#fff}
+th,td{padding:7px 9px;border:1px solid var(--border);text-align:left;vertical-align:top;font-size:14px}
+th{background:#f3f6f9}
+.aviso{border-left:4px solid var(--warn);background:#fff8e6;padding:10px 14px;border-radius:6px;margin:12px 0}
+.nota{border-left:4px solid var(--accent);background:#eef5fc;padding:10px 14px;border-radius:6px;margin:12px 0}
+.indice{background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 18px}
+.indice a{color:var(--accent);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Documentação da calculadora</h1>
+  <nav><a href="/">Calculadora</a><a href="/parametros">Parâmetros</a><a href="/documentacao">Documentação</a></nav>
+</header>
+<p class="lead">Como cada número da proposta é calculado e de onde ele vem. Todos os valores citados nas fórmulas estão editáveis na página <a href="/parametros">Parâmetros</a>.</p>
+
+<div class="indice">
+<b>Sumário</b>
+<ol>
+  <li><a href="#fluxo">Fluxo geral</a></li>
+  <li><a href="#volume">Volume: NVPS, EPS e capacidade</a></li>
+  <li><a href="#noc">NOC: dimensionamento do Zabbix</a></li>
+  <li><a href="#soc">SOC: dimensionamento do Wazuh</a></li>
+  <li><a href="#time">Custo do time e custo por unidade</a></li>
+  <li><a href="#preco">Preço, setup e desconto</a></li>
+  <li><a href="#margem">Margem e markup</a></li>
+  <li><a href="#tabelas">Tabelas de referência</a></li>
+  <li><a href="#limites">Limites do cálculo</a></li>
+</ol>
+</div>
+
+<h2 id="fluxo">1. Fluxo geral</h2>
+<ol>
+  <li>Você informa o inventário (quantidade e complexidade de cada grupo), os agentes do SOC, as localidades e o intervalo de coleta.</li>
+  <li>A calculadora converte isso em <b>volume</b>: NVPS para o NOC e EPS para o SOC.</li>
+  <li>O volume define o <b>tamanho da infraestrutura</b> (servidor Zabbix, indexer Wazuh, disco, backup e archive) e o <b>preço da infraestrutura na OCI</b>.</li>
+  <li>O volume também define quanto do <b>time</b> o cliente consome, a partir do custo mensal do time e da capacidade atual.</li>
+  <li>Somando infraestrutura e time, aplicam-se markup, impostos, desconto por volume e setup. O resultado é a mensalidade e o valor total do contrato.</li>
+</ol>
+
+<h2 id="volume">2. Volume: NVPS, EPS e capacidade</h2>
+<h3>Métricas do NOC</h3>
+<p>Cada grupo do inventário tem uma complexidade (Simples, Médio ou Complexo). Cada complexidade tem um número de métricas por dispositivo: <code>lv0</code>, <code>lv1</code> e <code>lv2</code>.</p>
+<pre>métricas = Σ (quantidade do grupo × métricas da complexidade)</pre>
+<h3>NVPS (valores por segundo, NOC)</h3>
+<pre>NVPS = métricas ÷ intervalo de coleta (segundos)</pre>
+<p>O intervalo de coleta é o parâmetro <code>iv</code>. Com 60 segundos, cada métrica gera 1 valor por minuto.</p>
+<h3>EPS (eventos por segundo, SOC)</h3>
+<pre>EPS do cliente = agentes × EPS por agente</pre>
+<p>Agentes são a soma dos agentes por tipo de endpoint. EPS por agente é o parâmetro <code>epa</code>.</p>
+<h3>Capacidade do time</h3>
+<pre>capacidade NOC (NVPS) = volume já atendido hoje, NOC (cn) ÷ ocupação do time
+capacidade SOC (EPS)  = volume já atendido hoje, SOC (cs) ÷ ocupação do time</pre>
+<p>O volume já atendido hoje é o volume que o time atende agora. Fica nos parâmetros <code>cn</code> (NOC) e <code>cs</code> (SOC). A ocupação é o parâmetro <code>occ</code>, 85% por padrão.</p>
+<h3>Desconto por volume</h3>
+<p>O desconto é escolhido por faixa, conforme o volume do cliente. Cada operação tem a sua faixa:</p>
+<pre>se volume ≤ limite 1   → desconto 1
+se volume ≤ limite 2   → desconto 2
+se volume &gt; limite 2   → desconto 3</pre>
+<p>Limites e descontos são os parâmetros <code>dnl1</code>, <code>dnl2</code>, <code>dnp1</code>, <code>dnp2</code>, <code>dnp3</code> (NOC, em NVPS) e <code>dsl1</code>, <code>dsl2</code>, <code>dsp1</code>, <code>dsp2</code>, <code>dsp3</code> (SOC, em EPS). O desconto aparece como linha própria no painel e reduz o preço, não a margem sem aviso.</p>
+
+<h2 id="noc">3. NOC: dimensionamento do Zabbix</h2>
+<h3>Faixa de servidor</h3>
+<p>Usa-se a primeira faixa da tabela <code>zabbix_hw</code> cujo limite de métricas seja igual ou maior que o total de métricas. Se nenhuma couber, usa-se a última faixa.</p>
+<h3>Disco</h3>
+<pre>disco de histórico (GB) = NVPS × 86.400 × dias de histórico × bytes por valor ÷ 1.000.000.000
+disco de tendências (GB) = métricas × 24 × 365 × anos de tendências × bytes por item por hora ÷ 1.000.000.000
+disco total (GB) = histórico + tendências
+backup (GB) = disco total × % de backup ÷ 100</pre>
+<p>Os parâmetros são <code>hdz</code> (dias de histórico), <code>tdy</code> (anos de tendências), <code>bkp</code> (% de backup), <code>zbx_bytes_valor</code> e <code>zbx_bytes_trend</code>. 86.400 é a quantidade de segundos em um dia, e 1 GB é 10⁹ bytes. Essas duas são conversões, não premissas.</p>
+<h3>Processador e memória</h3>
+<pre>OCPU = vCPU da faixa ÷ vCPU por OCPU (oci_vcpu_por_ocpu, 2 em x86)
+RAM (GB) = RAM da faixa</pre>
+<h3>Custo de infraestrutura do NOC</h3>
+<pre>custo NOC = OCPU × preço da OCPU
+          + RAM × preço do GB de RAM
+          + disco total × preço do GB de bloco
+          + backup × preço do GB de archive</pre>
+<h3>Proxies</h3>
+<p>Cada localidade tem pelo menos 1 proxy. O proxy roda no cliente, então <b>não gera custo de infraestrutura</b> para nós. Ele consome horas de implantação:</p>
+<pre>horas de setup dos proxies = localidades × horas por proxy</pre>
+<p>As horas entram no setup do NOC, e não na infraestrutura.</p>
+
+<h2 id="soc">4. SOC: dimensionamento do Wazuh</h2>
+<h3>Dados no indexer</h3>
+<pre>GB em 90 dias = Σ (agentes do tipo × GB por 90 dias do tipo)
+dados (GB) = (GB em 90 dias × dias de retenção ÷ 90
+            + tipos com agentes × GB por categoria
+            + GB de CTI) × nós do indexer</pre>
+<p>Retenção é o parâmetro <code>wret</code>. GB por categoria é <code>wazuh_gb_categoria</code> (40 GB) e CTI é <code>wazuh_gb_cti</code> (1 GB). Nós do indexer: 1 sem réplica, ou 2 com uma réplica, que dobra o espaço.</p>
+<pre>disco (GB) = dados × wazuh_fator_disco (1,5)</pre>
+<h3>Processador e memória (por nó)</h3>
+<pre>se agentes ≤ 25 (tudo-em-um):  vCPU = 4, RAM = 8 GB
+se agentes &gt; 25:               vCPU = 8, RAM = 16 GB
+OCPU = vCPU ÷ 2</pre>
+<p>Os valores são os parâmetros <code>wazuh_aio_limite</code>, <code>wazuh_vcpu_min</code>, <code>wazuh_vcpu_rec</code>, <code>wazuh_ram_min</code> e <code>wazuh_ram_rec</code>.</p>
+<h3>Archive dos eventos brutos</h3>
+<pre>archive (GB) = EPS × (dias por mês × 86.400) × bytes por evento
+             × (compressão ÷ 100) ÷ 1.000.000.000 × meses de archive</pre>
+<p>O archive guarda os eventos brutos, não os achados. Os parâmetros são <code>evb</code> (bytes por evento), <code>cmp</code> (% após compressão) e <code>dias_por_mes</code> (30 dias).</p>
+<h3>Custo de infraestrutura do SOC</h3>
+<pre>custo SOC = OCPU × preço da OCPU
+          + RAM × preço do GB de RAM
+          + disco × preço do GB de bloco
+          + archive × preço do GB de archive</pre>
+
+<h2 id="time">5. Custo do time e custo por unidade</h2>
+<p>O time é o maior custo da operação. Ele é dividido entre NOC e SOC, e a divisão aparece em números:</p>
+<pre>custo do time NOC = custo mensal do time × % no NOC (split)
+custo do time SOC = custo mensal do time × (100 − % no NOC)</pre>
+<pre>custo por NVPS = custo do time NOC ÷ capacidade NOC (NVPS)
+custo por EPS  = custo do time SOC ÷ capacidade SOC (EPS)</pre>
+<pre>custo do time do cliente, NOC = NVPS do cliente × custo por NVPS
+custo do time do cliente, SOC = EPS do cliente × custo por EPS</pre>
+<p>Com isso, o custo de cada dispositivo é direto. Um dispositivo custa o seu NVPS multiplicado pelo custo por NVPS, e um agente custa o seu EPS multiplicado pelo custo por EPS.</p>
+<pre>custo por dispositivo = NVPS do dispositivo × custo por NVPS</pre>
+
+<h2 id="preco">6. Preço, setup e desconto</h2>
+<h3>Custo do setup</h3>
+<pre>setup (custo) = horas de setup × custo da hora de setup (ch)</pre>
+<p>As horas do setup do NOC incluem as horas dos proxies. Base do setup: <code>hn</code> (NOC) e <code>hs</code> (SOC).</p>
+<h3>Preço da infraestrutura, do time e do setup</h3>
+<pre>preço infra = custo infra × (1 + markup infra) ÷ (1 − impostos)
+preço time  = custo time  × (1 + markup time)  ÷ (1 − impostos)
+preço setup = custo setup × (1 + markup setup) ÷ (1 − impostos)</pre>
+<p>Os markups são <code>mk1</code> (infra), <code>mk2</code> (time) e <code>ms</code> (setup). Impostos são <code>tx</code>, com limite de 95%.</p>
+<h3>Mensalidade e desconto por volume</h3>
+<pre>subtotal = preço infra + preço time
+desconto por volume = subtotal × desconto da faixa
+mensalidade = subtotal − desconto por volume</pre>
+<h3>Valor total do contrato</h3>
+<pre>mensalidade total = mensalidade NOC + mensalidade SOC
+setup total = setup NOC + setup SOC
+valor total do contrato = mensalidade total × meses do contrato + setup total</pre>
+<p>Prazo do contrato é o parâmetro <code>mo</code>, em meses.</p>
+
+<h2 id="margem">7. Margem e markup</h2>
+<p>Markup e margem são coisas diferentes, e a diferença precisa ficar clara para o vendedor:</p>
+<pre>margem = markup ÷ (100 + markup)
+exemplo: markup de 40% = 40 ÷ 140 = 28,6% de margem</pre>
+<pre>receita líquida = valor total do contrato × (1 − impostos)
+custo total     = custo mensal (infra + time) × meses + custo do setup
+margem          = (receita líquida − custo total) ÷ receita líquida</pre>
+<p>A margem é calculada sobre a receita líquida, depois dos impostos. Se ficar abaixo do mínimo (<code>margemin</code>), o painel mostra em vermelho.</p>
+
+<h2 id="tabelas">8. Tabelas de referência</h2>
+<h3>Zabbix Cloud (faixas de mercado)</h3>
+<p>Usadas como referência de mercado, para comparar com o NVPS do cliente. Não entram no preço. Os valores vêm da tabela <code>zabbix_cloud</code>, em US$ por mês.</p>
+<h3>Faixas de hardware do Zabbix 7.4</h3>
+<p>Faixas por métricas monitoradas, com vCPU e RAM recomendados pelo fabricante. Tabela <code>zabbix_hw</code>.</p>
+<h3>Wazuh: tipos de endpoint</h3>
+<p>Agentes padrão por tipo, achados por segundo e GB por 90 dias. Tabela <code>wazuh_endpoints</code>.</p>
+<h3>Inventário NOC</h3>
+<p>Grupos de dispositivos, quantidades padrão e complexidade. Tabela <code>inventario</code>.</p>
+<h3>Preços OCI</h3>
+<p>Preços de lista do Brasil, em reais, pay-as-you-go: OCPU, RAM, disco em bloco e archive. Ficam em <code>oci_cpu</code>, <code>oci_ram</code>, <code>oci_blk</code> e <code>oci_arc</code>. Confira sempre no site da OCI antes de usar.</p>
+
+<h2 id="limites">9. Limites do cálculo</h2>
+<div class="aviso">
+<b>Limites do cálculo</b>
+<ul>
+  <li>Em cluster de 2 nós do indexer, a CPU e a RAM ainda são as de um nó. Só o disco é multiplicado pela réplica.</li>
+  <li>Os preços OCI são de lista, e a data de referência deve ser conferida no site da OCI.</li>
+</ul>
+</div>
+<div class="nota">
+Mudou um valor na página <a href="/parametros">Parâmetros</a>? As propostas novas já usam o valor novo. As propostas salvas guardam uma cópia dos parâmetros da época, para a cotação poder ser reproduzida.
+</div>
+</div>
+</body>
+</html>
