@@ -51,6 +51,12 @@ tr.neg td{color:var(--desc)}
 .pill{display:inline-block;font-size:11px;padding:1px 7px;border-radius:20px;vertical-align:1px}
 .p-ok{background:var(--ok-bg);color:var(--ok)}
 .p-wa{background:var(--warn-bg);color:var(--warn)}
+.p-no{background:var(--surface-2);color:var(--text-2)}
+.p-ad{background:var(--accent-bg);color:var(--accent)}
+.esc-linha{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px}
+.esc-linha small{display:block;color:var(--text-2);font-size:12px}
+.esc-linha label{display:flex;gap:6px;align-items:center;margin:0;color:var(--text);font-size:13px}
+.esc-linha input[type=checkbox]{width:auto;height:auto;margin:0}
 .note{background:var(--warn-bg);color:var(--warn);border-radius:var(--radius);padding:9px 12px;font-size:13px;margin-bottom:10px}
 .bar{display:flex;height:24px;border-radius:6px;overflow:hidden;background:var(--surface-2)}
 .bar>div{height:100%;transition:width .45s ease}
@@ -126,6 +132,20 @@ tr.neg td{color:var(--desc)}
   <div class="cols">
     <div><label for="cliente">Cliente ou oportunidade</label><input id="cliente" type="text" placeholder="Nome do cliente"></div>
     <div><label for="mo">Prazo do contrato</label><div class="fx"><input id="mo" type="number" min="1" step="12"><u>meses</u></div></div>
+  </div>
+</div>
+
+<!-- ============ ESCOPO DE IMPLEMENTAÇÃO ============ -->
+<div class="card" id="secEscopo">
+  <h2>Escopo de implementação por tier</h2>
+  <p class="sub">Escolha o tier de cada operação. O tier define o que está incluso na proposta. Add-ons são cobrados à parte e aparecem como item separado.</p>
+  <div class="cols">
+    <div><label for="tierN">Tier do NOC</label><select id="tierN"></select></div>
+    <div><label for="tierS">Tier do SOC</label><select id="tierS"></select></div>
+  </div>
+  <div class="cols" style="margin-top:10px">
+    <div id="escN"></div>
+    <div id="escS"></div>
   </div>
 </div>
 
@@ -434,6 +454,47 @@ function cap(ids,msg,share){
 const line=(l,v)=>'<div class="row"><span>'+l+'</span><b>'+v+'</b></div>';
 
 let LAST={};
+let MATRIZ={noc:[],soc:[]}, SETUP_SOC={}, ADDS={noc:[],soc:[]};
+const NIVEL_SETUP=['setup_noc_simples','setup_noc_medio','setup_noc_complexo'];
+const SITUACAO={incluso:'Incluso',nao:'Não incluso',addon:'Add-on',sim:'Incluso',nao2:'Não incluso'};
+function tierIdx(op){return parseInt(el(op==='noc'?'tierN':'tierS').value)||0}
+function addonsDoTier(op,t){return MATRIZ[op].filter(r=>r[0]==='funcionalidade'&&r[2+t]==='addon').map(r=>r[1])}
+function linhasTier(op,t){
+  return MATRIZ[op].filter(r=>r[0]!=='nivel').map(r=>({tipo:r[0],nome:r[1],status:r[2+t],texto:r[5+t]||'',sel:r[0]==='funcionalidade'&&r[2+t]==='addon'&&ADDS[op].includes(r[1])}));
+}
+function rotuloSituacao(x){
+  if(x.status==='addon')return x.sel?'Add-on contratado · cobrado à parte':'Add-on · cobrado à parte, não contratado';
+  const base=x.status==='nao'?'Não incluso':'Incluso';
+  return x.texto&&x.texto!==base&&x.status!=='nao'?x.texto:base;
+}
+function renderEscopo(op){
+  const box=el(op==='noc'?'escN':'escS');
+  if(!MATRIZ[op].length){box.innerHTML='<p class="muted">Matriz de tiers não carregada.</p>';return}
+  const t=tierIdx(op), niveis=MATRIZ[op].filter(r=>r[0]==='nivel');
+  const L=linhasTier(op,t);
+  const bloco=(titulo,tipo)=>{const it=L.filter(x=>x.tipo===tipo);if(!it.length)return'';
+    return '<h3>'+titulo+'</h3>'+it.map(x=>{
+      const cls=x.status==='addon'?'p-ad':(x.status==='nao'?'p-no':'p-ok');
+      const chk=x.status==='addon'?'<label><input type="checkbox" data-addon="'+esc(x.nome)+'"'+(x.sel?' checked':'')+'>Contratar</label>':'';
+      return '<div class="esc-linha"><div>'+esc(x.nome)+'</div><div style="text-align:right;white-space:nowrap"><span class="pill '+cls+'">'+esc(rotuloSituacao(x))+'</span>'+(chk?'<div>'+chk+'</div>':'')+'</div></div>'}).join('')};
+  box.innerHTML='<h2>'+(op==='noc'?'NOC':'SOC')+': '+esc(niveis[t]?niveis[t][1]:'')+'</h2>'+
+    '<p class="sub">Add-ons são cobrados à parte. Marque os contratados para aparecerem na proposta.</p>'+
+    bloco('Funcionalidades','funcionalidade')+bloco('Suporte','suporte')+bloco('Relatórios','relatorio');
+}
+function escopoSnapshot(op,t){
+  const rows=linhasTier(op,t).map(x=>[x.tipo,x.nome,x.status,x.texto,x.sel?1:0]);
+  const niveis=MATRIZ[op].filter(r=>r[0]==='nivel');
+  return {tier:niveis[t]?niveis[t][1]:'',itens:rows};
+}
+['escN','escS'].forEach(id=>el(id).addEventListener('change',e=>{
+  const c=e.target.closest('input[data-addon]');if(!c)return;
+  const op=id==='escN'?'noc':'soc';
+  ADDS[op]=ADDS[op].filter(n=>n!==c.dataset.addon);
+  if(c.checked)ADDS[op].push(c.dataset.addon);
+  const pill=c.closest('.esc-linha').querySelector('.pill');
+  pill.textContent=c.checked?'Add-on contratado · cobrado à parte':'Add-on · cobrado à parte, não contratado';
+}));
+['tierN','tierS'].forEach(id=>el(id).addEventListener('change',()=>renderEscopo(id==='tierN'?'noc':'soc')));
 function calc(){
   if(!ZT.length||!CT.length||!T.length)return;
   const nOn=svc!=='soc', sOn=svc!=='noc';
@@ -441,9 +502,10 @@ function calc(){
   ['secS','opS','uS','dimS','jw'].forEach(i=>el(i).style.display=sOn?'':'none');
 
   const lv=[g('lv0'),g('lv1'),g('lv2')], iv=Math.max(1,g('iv'));
-  let hosts=0, metrics=0, det=[];
+  let hosts=0, metrics=0, det=[], setupItensN=0, horasN=[];
   T.forEach((t,i)=>{const q=g('q'+i), n=parseInt(el('l'+i).value);hosts+=q;metrics+=q*lv[n];
-    if(q>0)det.push({grupo:t[0],qtd:q,nivel:['Simples','Médio','Complexo'][n]})});
+    const hq=q*pv(NIVEL_SETUP[n]);setupItensN+=hq;
+    if(q>0){det.push({grupo:t[0],qtd:q,nivel:['Simples','Médio','Complexo'][n]});horasN.push([t[0],q,+hq.toFixed(2)])}});
   const nvps=metrics/iv;
 
   const zt=ZT.find(t=>metrics<=t[0])||ZT[ZT.length-1];
@@ -454,9 +516,10 @@ function calc(){
   const loc=g('loc'), hProx=loc*g('hprox');
   el('proxOut').value=int(loc)+' proxy(ies) · R$ 0,00 de infraestrutura';
 
-  let ag=0, fps=0, g90=0, cats=0, wdet=[];
+  let ag=0, fps=0, g90=0, cats=0, wdet=[], setupItensS=0, horasS=[];
   W.forEach((w,i)=>{const a=g('wa'+i);ag+=a;fps+=a*g('wf'+i);g90+=a*g('wg'+i);
-    if(a>0){cats++;wdet.push({tipo:w[0],agentes:a})}});
+    const hs_=a*(SETUP_SOC[w[0]]||0);setupItensS+=hs_;
+    if(a>0){cats++;wdet.push({tipo:w[0],agentes:a});horasS.push([w[0],a,+hs_.toFixed(2)])}});
   const wData=(g90*g('wret')/90+cats*pv('wazuh_gb_categoria')+pv('wazuh_gb_cti'))*g('rep'), wDisk=wData*pv('wazuh_fator_disco');
   const aio=ag<=pv('wazuh_aio_limite'), wCpu=(aio?pv('wazuh_vcpu_min'):pv('wazuh_vcpu_rec'))/pv('oci_vcpu_por_ocpu'), wRam=aio?pv('wazuh_ram_min'):pv('wazuh_ram_rec');
   const epsC=ag*g('epa'), arm=parseFloat(el('arm').value)||0;
@@ -494,8 +557,8 @@ function calc(){
     set(p+'mc',brl(i+t));set(p+'mp',brl(mp));
     return r;
   }
-  const N=op('N',nOn,nInf,nOp,g('hn')+hProx,dN[0]);
-  const S=op('S',sOn,sInf,sOp,g('hs'),dS[0]);
+  const N=op('N',nOn,nInf,nOp,g('hn')+hProx+setupItensN,dN[0]);
+  const S=op('S',sOn,sInf,sOp,g('hs')+setupItensS,dS[0]);
 
   const mg=g('mk2')/(100+g('mk2'))*100;
   set('mkmsg','Markup não é margem: '+pc(g('mk2'))+' de markup sobre o custo equivale a '+pc(mg)+' de margem bruta antes dos impostos.');
@@ -549,12 +612,15 @@ function calc(){
   cap(['k1','k2','k3'],'kn',capN?nvps/capN*100:0);
   cap(['j1','j2','j3'],'jn',capS?epsC/capS*100:0);
 
+  const tN=tierIdx('noc'), tS=tierIdx('soc');
+  const escopo={noc:escopoSnapshot('noc',tN),soc:escopoSnapshot('soc',tS),
+    horas:{base_noc:+g('hn').toFixed(2),proxies:+hProx.toFixed(2),itens_noc:horasN,base_soc:+g('hs').toFixed(2),itens_soc:horasS,total_noc:+(g('hn')+hProx+setupItensN).toFixed(2),total_soc:+(g('hs')+setupItensS).toFixed(2)}};
   LAST={entrada:{servico:svc,cliente:el('cliente').value,meses:mo,localidades:loc,dispositivos:det,
     agentes:wdet,archive_meses:arm,nos_indexer:g('rep')},
     resultado:{dispositivos:hosts,metricas:metrics,nvps:+nvps.toFixed(2),eps:+epsC.toFixed(1),
       faixa_zabbix:zt[1],infra_noc:+nInf.toFixed(2),infra_soc:+sInf.toFixed(2),
       time_noc:+nOp.toFixed(2),time_soc:+sOp.toFixed(2),custo_por_nvps:+cNv.toFixed(4),custo_por_eps:+cEp.toFixed(4),
-      desconto_noc:dN[0],desconto_soc:dS[0],mensalidade:+P1.toFixed(2),setup:+su.toFixed(2),
+      desconto_noc:dN[0],desconto_soc:dS[0],mensalidade:+P1.toFixed(2),setup:+su.toFixed(2),escopo,
       tcv:+tcv.toFixed(2),margem:+marg.toFixed(2),meses:mo,mensal_noc:+N.m[3].toFixed(2),mensal_soc:+S.m[3].toFixed(2),setup_noc:+N.s[3].toFixed(2),setup_soc:+S.s[3].toFixed(2),desc_noc_brl:+N.d.toFixed(2),desc_soc_brl:+S.d.toFixed(2)}};
 }
 
@@ -567,6 +633,10 @@ async function load(){
     if(!rt.ok)throw new Error(tj.erro||'Falha ao carregar as tabelas');
     const tab={};tj.forEach(t=>tab[t.chave]=t.dados);
     T=tab.inventario||[];W=tab.wazuh_endpoints||[];ZT=tab.zabbix_hw||[];CT=tab.zabbix_cloud||[];montarTabelas();
+    MATRIZ={noc:tab.tiers_noc||[],soc:tab.tiers_soc||[]};SETUP_SOC=Object.fromEntries((tab.setup_soc_endpoint||[]).map(x=>[x[0],x[1]]));
+    ['noc','soc'].forEach(op=>{const sel=el(op==='noc'?'tierN':'tierS');const cur=sel.value||'0';
+      sel.innerHTML=MATRIZ[op].filter(r=>r[0]==='nivel').map((r,i)=>'<option value="'+i+'">'+esc(r[1])+'</option>').join('');sel.value=cur});
+    renderEscopo('noc');renderEscopo('soc');
     const r=await fetch('/api/parametros');const j=await r.json();
     if(!r.ok)throw new Error(j.erro||'Falha ao carregar');
     j.forEach(p=>{PAR[p.chave]=p;const e=el(p.chave);if(e)e.value=p.valor});
@@ -619,6 +689,7 @@ function folha(d,modo){
     '<h2>Composição de preço</h2>'+
     '<table><thead><tr><th>Serviço</th><th class="n">Mensalidade</th><th class="n">Setup, uma vez</th></tr></thead><tbody>'+linhas+
     '<tr class="tot"><td>Total</td><td class="n">'+vv(d.mensalidade)+'</td><td class="n">'+vv(d.setup)+'</td></tr></tbody></table>';
+  if(d.escopo)h+=escopoFolha(d,exec,temN,temS);
   if(!exec){
     h+='<h2>Escopo e dimensionamento</h2>'+
     '<table><tbody>'+
@@ -641,6 +712,35 @@ function folha(d,modo){
   }
   h+='<div class="rod">Valores em reais (R$). '+(exec?'Visão executiva: resumo comercial sem custos internos.':'Versão completa com custos e margem.')+
     ' Proposta gerada em '+fmtData(d.data)+'.</div></div>';
+  return h;
+}
+function escopoFolha(d,exec,temN,temS){
+  const E=d.escopo; let h='';
+  const linha=x=>{const st=x[2],tx=x[3],sel=x[4];let sit;
+    if(st==='addon')sit=sel?'Add-on contratado · cobrado à parte':'Add-on · cobrado à parte, não contratado';
+    else if(st==='nao')sit='Não incluso';
+    else sit=tx&&tx!=='Incluso'?tx:'Incluso';
+    return '<tr><td>'+esc(x[1])+'</td><td>'+esc(sit)+'</td></tr>'};
+  const bloco=(op,titulo)=>{
+    const itens=E[op].itens;
+    const grupo=(t,lbl)=>{const L=itens.filter(x=>x[0]===t);return L.length?'<tr><td colspan="2"><b>'+lbl+'</b></td></tr>'+L.map(linha).join(''):''};
+    return '<h2>Escopo de atividades: '+titulo+' · '+esc(E[op].tier)+'</h2>'+
+      '<table><thead><tr><th>Atividade</th><th>Situação neste tier</th></tr></thead><tbody>'+
+      grupo('funcionalidade','Funcionalidades')+grupo('suporte','Suporte')+grupo('relatorio','Relatórios')+'</tbody></table>'};
+  if(temN&&E.noc)h+=bloco('noc','NOC');
+  if(temS&&E.soc)h+=bloco('soc','SOC');
+  h+='<p class="aviso">Add-ons são cobrados à parte e não estão incluídos na mensalidade nem no setup desta proposta.</p>';
+  if(!exec&&E.horas){
+    const H=E.horas;
+    h+='<h2>Horas de implantação (uso interno)</h2><table><thead><tr><th>Item</th><th class="n">Qtd</th><th class="n">Horas</th></tr></thead><tbody>'+
+      (temN?'<tr><td>Base do NOC</td><td class="n">—</td><td class="n">'+numPt(H.base_noc,2)+'</td></tr>'+
+        '<tr><td>Proxies de localidade</td><td class="n">—</td><td class="n">'+numPt(H.proxies,2)+'</td></tr>'+
+        H.itens_noc.map(x=>'<tr><td>'+esc(x[0])+'</td><td class="n">'+numPt(x[1],0)+'</td><td class="n">'+numPt(x[2],2)+'</td></tr>').join('')+
+        '<tr class="tot"><td>Total NOC</td><td></td><td class="n">'+numPt(H.total_noc,2)+'</td></tr>':'')+
+      (temS?'<tr><td>Base do SOC</td><td class="n">—</td><td class="n">'+numPt(H.base_soc,2)+'</td></tr>'+
+        H.itens_soc.map(x=>'<tr><td>'+esc(x[0])+'</td><td class="n">'+numPt(x[1],0)+'</td><td class="n">'+numPt(x[2],2)+'</td></tr>').join('')+
+        '<tr class="tot"><td>Total SOC</td><td></td><td class="n">'+numPt(H.total_soc,2)+'</td></tr>':'')+
+      '</tbody></table>'}
   return h;
 }
 function imprimir(d,modo){el('folha').innerHTML=folha(d,modo);window.print();}
