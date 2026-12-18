@@ -19,7 +19,8 @@ async def main():
         tpr = await pg.inner_text("#t_pr")
         ok("calculadora: mensalidade padrao = versao anterior", tpr.strip() == "R$ 58.805,94", tpr)
         ok("calculadora: TCV padrao com setup por tier (T1 = 40 h por operacao)", (await pg.inner_text("#t_tcv")).strip() == "R$ 2.123.631,82")
-        ok("calculadora: campo SOC preenchido (bug 50,0 corrigido)", (await pg.input_value("#splitS")) == "50")
+        ok("calculadora: parte do SOC no rateio = 50% (bug 50,0 corrigido)", "50" in (await pg.inner_text("#rs_p")))
+        ok("calculadora: sem campos de parametro na tela", await pg.locator("#ch, #pool, #mk1, #tx, #iv, #epa, #mo").count() == 1)
         ok("calculadora: tabelas carregadas do banco", await pg.locator("#inv input").count() >= 10)
         ok("calculadora: links de navegacao", await pg.locator("a[href='/parametros']").count() >= 1)
 

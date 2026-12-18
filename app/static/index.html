@@ -35,7 +35,6 @@ input:disabled{background:var(--surface-2);color:var(--text-2)}
 input[readonly],select:disabled{background:var(--surface-2);color:var(--text-2);cursor:not-allowed}
 input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
 .fx{display:flex;align-items:center;gap:5px}
-.lv-val{font-weight:600;font-size:15px;min-width:48px}
 .fx u{font-size:12px;color:var(--text-2);text-decoration:none;white-space:nowrap}
 button{font:inherit;font-size:13px;height:32px;padding:0 14px;background:var(--surface);color:var(--text);
   border:1px solid var(--border-2);border-radius:var(--radius);cursor:pointer}
@@ -139,7 +138,7 @@ nav.menu .sep{width:1px;height:16px;background:#dde2ea;margin:0 6px}
       <a href="/graficos">Gráficos</a>
       <a href="/documentacao">Documentação</a>
     </nav>
-    <p class="sub" style="margin:4px 0 0">Campos em cinza são parâmetros e só mudam na página Parâmetros.</p>
+    <p class="sub" style="margin:4px 0 0">Esta tela só pede o que é próprio de cada cliente. Os parâmetros ficam na página Parâmetros.</p>
     <p class="sub" id="meta">Carregando parâmetros…</p>
   </div>
   <div class="btns">
@@ -182,19 +181,13 @@ nav.menu .sep{width:1px;height:16px;background:#dde2ea;margin:0 6px}
   <div class="cols">
     <div class="lvl"><div class="tag" style="background:#5DCAA5"></div><b>Simples</b>
       <p>Só confirma se está no ar: ping, porta ou página, mais status e latência.</p>
-      <p class="muted">Ex.: link, access point, impressora, câmera, site.</p>
-      <label>Métricas por dispositivo (Parâmetros)</label>
-      <div class="fx"><span class="lv-val" id="lv0"></span><u>métricas</u></div></div>
+      <p class="muted">Ex.: link, access point, impressora, câmera, site.</p></div>
     <div class="lvl"><div class="tag" style="background:#85B7EB"></div><b>Médio</b>
       <p>Tudo do simples, mais a saúde do equipamento: CPU, memória, disco, tráfego geral e serviços principais.</p>
-      <p class="muted">Ex.: servidor Windows ou Linux, roteador.</p>
-      <label>Métricas por dispositivo (Parâmetros)</label>
-      <div class="fx"><span class="lv-val" id="lv1"></span><u>métricas</u></div></div>
+      <p class="muted">Ex.: servidor Windows ou Linux, roteador.</p></div>
     <div class="lvl"><div class="tag" style="background:#7F77DD"></div><b>Complexo</b>
       <p>Tudo do médio, mais o detalhe de cada parte: cada porta, serviço, sessão, sensor ou contêiner, com descoberta automática.</p>
-      <p class="muted">Ex.: switch com muitas portas, firewall, banco de dados, Kubernetes.</p>
-      <label>Métricas por dispositivo (Parâmetros)</label>
-      <div class="fx"><span class="lv-val" id="lv2"></span><u>métricas</u></div></div>
+      <p class="muted">Ex.: switch com muitas portas, firewall, banco de dados, Kubernetes.</p></div>
   </div>
 </div>
 
@@ -207,13 +200,6 @@ nav.menu .sep{width:1px;height:16px;background:#dde2ea;margin:0 6px}
     <div><label for="loc">Localidades do cliente</label><div class="fx"><input id="loc" type="number" min="0" step="1" value="1"><u>locais</u></div></div>
     <div><label>Proxies e custo de infraestrutura</label><div class="fx"><input id="proxOut" type="text" disabled></div></div>
   </div>
-  <h3>Coleta e retenção</h3>
-  <div class="cols">
-    <div><label for="iv">Intervalo entre coletas</label><div class="fx"><input id="iv" type="number" min="1" step="1"><u>segundos</u></div></div>
-    <div><label for="hdz">Guardar o valor coletado por</label><div class="fx"><input id="hdz" type="number" min="1" step="1"><u>dias</u></div></div>
-    <div><label for="tdy">Guardar o resumo de hora em hora por</label><div class="fx"><input id="tdy" type="number" min="0" step="0.5"><u>anos</u></div></div>
-    <div><label for="bkp">Cópia de segurança</label><div class="fx"><input id="bkp" type="number" min="0" step="5"><u>% do disco</u></div></div>
-  </div>
 </div>
 </div>
 
@@ -221,13 +207,11 @@ nav.menu .sep{width:1px;height:16px;background:#dde2ea;margin:0 6px}
 <div id="secS">
 <div class="card">
   <h2>SOC: agentes Wazuh por tipo</h2>
-  <p class="sub">Eventos indexados por segundo e GB por 90 dias conforme a tabela do Wazuh 5</p>
-  <div class="grid" id="wz" style="grid-template-columns:1fr 92px 92px 92px"></div>
+  <p class="sub">Cada tipo de endpoint tem a quantidade de agentes. Os eventos e GB por agente vêm de Parâmetros.</p>
+  <div class="grid" id="wz" style="grid-template-columns:1fr 92px"></div>
   <h3>Retenção e arquitetura</h3>
   <div class="cols">
-    <div><label for="wret">Guardar os eventos indexados por</label><div class="fx"><input id="wret" type="number" min="1" step="30"><u>dias</u></div></div>
     <div><label for="rep">Nós do indexer</label><select id="rep"><option value="1">Nó único, sem réplica</option><option value="2">Cluster, com uma réplica</option></select></div>
-    <div><label for="epa">EPS por agente</label><div class="fx"><input id="epa" type="number" min="0" step="0.1"><u>eventos/s</u></div></div>
   </div>
   <h3>Archive do evento bruto</h3>
   <p class="sub">O archive guarda o evento bruto, não o indexado. O volume sai do EPS, do tamanho do evento e da compressão.</p>
@@ -235,8 +219,6 @@ nav.menu .sep{width:1px;height:16px;background:#dde2ea;margin:0 6px}
     <div><label for="arm">Guardar o archive por</label><select id="arm">
       <option value="0">Sem archive</option><option value="3">3 meses</option><option value="6">6 meses</option>
       <option value="12" selected>12 meses (1 ano)</option><option value="24">24 meses (2 anos)</option><option value="60">60 meses (5 anos)</option></select></div>
-    <div><label for="evb">Tamanho do evento bruto</label><div class="fx"><input id="evb" type="number" min="1" step="64"><u>bytes</u></div></div>
-    <div><label for="cmp">Tamanho após compressão</label><div class="fx"><input id="cmp" type="number" min="1" max="100" step="1"><u>% do bruto</u></div></div>
   </div>
 </div>
 </div>
@@ -245,14 +227,6 @@ nav.menu .sep{width:1px;height:16px;background:#dde2ea;margin:0 6px}
 <div class="card">
   <h2>Time: custo e rateio entre NOC e SOC</h2>
   <div class="note" id="volNote">O volume já atendido hoje é o que o time atende agora. Ele divide o custo do time entre o cliente e os demais.</div>
-  <div class="cols">
-    <div><label for="pool">Custo mensal do time</label><div class="fx"><u>R$</u><input id="pool" type="number" min="0" step="0.01"></div></div>
-    <div><label for="occ">Ocupação atual do time</label><div class="fx"><input id="occ" type="number" min="1" max="100" step="1"><u>%</u></div></div>
-    <div><label for="split">Parte do time no NOC</label><div class="fx"><input id="split" type="number" min="0" max="100" step="1"><u>%</u></div></div>
-    <div><label for="splitS">Parte do time no SOC (o resto)</label><div class="fx"><input id="splitS" type="number" disabled><u>%</u></div></div>
-    <div><label for="cn">Volume já atendido hoje, NOC</label><div class="fx"><input id="cn" type="number" min="1" step="1"><u>NVPS</u></div></div>
-    <div><label for="cs">Volume já atendido hoje, SOC</label><div class="fx"><input id="cs" type="number" min="1" step="1"><u>EPS</u></div></div>
-  </div>
   <table style="margin-top:12px"><thead><tr>
     <th>Rateio do custo do time</th><th>Parte</th><th>Custo mensal</th><th>Capacidade</th><th>Custo por unidade</th></tr></thead>
     <tbody>
@@ -270,42 +244,17 @@ nav.menu .sep{width:1px;height:16px;background:#dde2ea;margin:0 6px}
     <div>
       <h3 style="margin-top:0">Por NVPS, no NOC</h3>
       <div id="bandN"></div>
-      <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:8px">
-        <div><label for="dnl1">Fim da 1ª faixa</label><div class="fx"><input id="dnl1" type="number" min="0" step="10"><u>NVPS</u></div></div>
-        <div><label for="dnp1">Desconto</label><div class="fx"><input id="dnp1" type="number" min="0" max="100" step="1"><u>%</u></div></div>
-        <div><label for="dnl2">Fim da 2ª faixa</label><div class="fx"><input id="dnl2" type="number" min="0" step="10"><u>NVPS</u></div></div>
-        <div><label for="dnp2">Desconto</label><div class="fx"><input id="dnp2" type="number" min="0" max="100" step="1"><u>%</u></div></div>
-        <div><label>Acima da 2ª faixa</label><input type="text" value="sem limite" disabled></div>
-        <div><label for="dnp3">Desconto</label><div class="fx"><input id="dnp3" type="number" min="0" max="100" step="1"><u>%</u></div></div>
-      </div>
     </div>
     <div>
       <h3 style="margin-top:0">Por EPS, no SOC</h3>
       <div id="bandS"></div>
-      <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:8px">
-        <div><label for="dsl1">Fim da 1ª faixa</label><div class="fx"><input id="dsl1" type="number" min="0" step="10"><u>EPS</u></div></div>
-        <div><label for="dsp1">Desconto</label><div class="fx"><input id="dsp1" type="number" min="0" max="100" step="1"><u>%</u></div></div>
-        <div><label for="dsl2">Fim da 2ª faixa</label><div class="fx"><input id="dsl2" type="number" min="0" step="10"><u>EPS</u></div></div>
-        <div><label for="dsp2">Desconto</label><div class="fx"><input id="dsp2" type="number" min="0" max="100" step="1"><u>%</u></div></div>
-        <div><label>Acima da 2ª faixa</label><input type="text" value="sem limite" disabled></div>
-        <div><label for="dsp3">Desconto</label><div class="fx"><input id="dsp3" type="number" min="0" max="100" step="1"><u>%</u></div></div>
-      </div>
     </div>
   </div>
 </div>
 
 <!-- ============ MARGENS ============ -->
 <div class="card">
-  <h2>Margens, impostos e setup</h2>
-  <div class="cols">
-    <div><label for="mk1">Markup sobre o custo da infra</label><div class="fx"><input id="mk1" type="number" min="0" step="1"><u>%</u></div></div>
-    <div><label for="mk2">Markup sobre o custo do time</label><div class="fx"><input id="mk2" type="number" min="0" step="1"><u>%</u></div></div>
-    <div><label for="ms">Markup sobre o custo do setup</label><div class="fx"><input id="ms" type="number" min="0" step="1"><u>%</u></div></div>
-    <div><label for="tx">Impostos sobre o preço final</label><div class="fx"><input id="tx" type="number" min="0" max="95" step="0.5"><u>%</u></div></div>
-    <div><label for="ch">Custo da hora de setup</label><div class="fx"><u>R$</u><input id="ch" type="number" min="0" step="0.01"><u>/h</u></div></div>
-    <div><label for="margemin">Margem mínima aceitável</label><div class="fx"><input id="margemin" type="number" min="0" max="100" step="1"><u>%</u></div></div>
-    <div><label for="fxr">Câmbio, só para converter o fabricante</label><div class="fx"><u>R$</u><input id="fxr" type="number" min="0.01" step="0.01"><u>/ US$</u></div></div>
-  </div>
+  <h2>Margem</h2>
   <p class="muted" id="mkmsg" style="margin:10px 0 0"></p>
 </div>
 
@@ -433,13 +382,11 @@ function montarTabelas(){
   '<option value="1"'+(t[3]==1?' selected':'')+'>Médio</option>'+
   '<option value="2"'+(t[3]==2?' selected':'')+'>Complexo</option></select>').join('');
   el('wz').innerHTML=
-  '<label>Tipo de endpoint</label><label style="text-align:right">Agentes</label><label style="text-align:right">Eventos indexados/s</label><label style="text-align:right">GB / 90 dias</label>'+
-  W.map((w,i)=>'<div>'+esc(w[0])+'</div><input type="number" min="0" step="1" id="wa'+i+'" value="'+w[1]+'">'+
-  '<input type="number" min="0" step="0.05" id="wf'+i+'" value="'+w[2]+'">'+
-  '<input type="number" min="0" step="0.1" id="wg'+i+'" value="'+w[3]+'">').join('');
+  '<label>Tipo de endpoint</label><label style="text-align:right">Agentes</label>'+
+  W.map((w,i)=>'<div>'+esc(w[0])+'</div><input type="number" min="0" step="1" id="wa'+i+'" value="'+w[1]+'">').join('');
 }
 const PKEYS=['lv0','lv1','lv2','iv','hdz','tdy','bkp','epa','wret','evb','cmp','pool','occ','split','cn','cs',
-'ch','mk1','mk2','ms','tx','mo','margemin','fxr','dnl1','dnl2','dnp1','dnp2','dnp3','dsl1','dsl2','dsp1','dsp2','dsp3',
+'ch','mk1','mk2','ms','tx','margemin','fxr','dnl1','dnl2','dnp1','dnp2','dnp3','dsl1','dsl2','dsp1','dsp2','dsp3',
 'oci_cpu','oci_ram','oci_blk','oci_arc'];
 let PAR={};
 
@@ -563,7 +510,7 @@ function calc(){
   el('proxOut').value=int(loc)+' proxy(ies) · R$ 0,00 de infraestrutura';
 
   let ag=0, fps=0, g90=0, cats=0, wdet=[];
-  W.forEach((w,i)=>{const a=g('wa'+i);ag+=a;fps+=a*g('wf'+i);g90+=a*g('wg'+i);
+  W.forEach((w,i)=>{const a=g('wa'+i);ag+=a;fps+=a*W[i][2];g90+=a*W[i][3];
     if(a>0){cats++;wdet.push({tipo:w[0],agentes:a})}});
   const wData=(g90*g('wret')/90+cats*pv('wazuh_gb_categoria')+pv('wazuh_gb_cti'))*g('rep'), wDisk=wData*pv('wazuh_fator_disco');
   const aio=ag<=pv('wazuh_aio_limite'), wCpu=(aio?pv('wazuh_vcpu_min'):pv('wazuh_vcpu_rec'))/pv('oci_vcpu_por_ocpu'), wRam=aio?pv('wazuh_ram_min'):pv('wazuh_ram_rec');
@@ -572,7 +519,7 @@ function calc(){
   const wc=[wCpu*oc, wRam*orm, wDisk*obl, arGB*oar], sInf=wc[0]+wc[1]+wc[2]+wc[3];
 
   const pool=g('pool'), spN=g('split'), spS=100-spN, occ=g('occ')/100;
-  el('splitS').value=+(+spS).toFixed(1);
+  if(el('splitS'))el('splitS').value=+(+spS).toFixed(1);
   const capN=g('cn')/occ, capS=g('cs')/occ;
   const poolN=pool*spN/100, poolS=pool*spS/100;
   const cNv=capN?poolN/capN:0, cEp=capS?poolS/capS:0;
@@ -704,7 +651,7 @@ function travarParametros(){
 el('salvarProp').addEventListener('click',async()=>{
   const cli=el('cliente').value.trim();
   if(!cli){toast('Informe o cliente antes de salvar.');el('cliente').focus();return}
-  const par={};PKEYS.forEach(k=>{if(el(k))par[k]=g(k)});
+  const par={};PKEYS.forEach(k=>{par[k]=g(k)});
   const r=await fetch('/api/propostas',{method:'POST',headers:{'content-type':'application/json'},
     body:JSON.stringify({cliente:cli,servico:svc,entrada:LAST.entrada,parametros:par,resultado:LAST.resultado})});
   const j=await r.json();toast('Proposta '+j.id+' salva com a cópia dos parâmetros.');
