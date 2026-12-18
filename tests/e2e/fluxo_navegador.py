@@ -31,9 +31,12 @@ async def main():
         ok("somente SOC muda o total", s_only.strip() != "R$ 58.805,94", s_only)
 
         # 3. impressao das duas versoes e da proposta salva
+        await pg.click("button[data-aba=resultado]")
         await pg.click("#imprimirExec"); await pg.click("#imprimirFull")
         ok("impressao chamada 2x", await pg.evaluate("window.__imp||0") == 2)
+        await pg.click("button[data-aba=cliente]")
         await pg.fill("#cliente", "Cliente E2E")
+        await pg.click("button[data-aba=resultado]")
         await pg.click("#salvarProp"); await pg.wait_for_timeout(400)
         await pg.click("#verProp"); await pg.wait_for_timeout(500)
         ok("proposta salva aparece na lista", await pg.locator("#listaProp tbody tr").count() >= 1)
