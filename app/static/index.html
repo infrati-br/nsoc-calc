@@ -32,6 +32,7 @@ input,select{width:100%;height:32px;padding:0 7px;font:inherit;font-size:13px;ba
   color:var(--text);border:1px solid var(--border-2);border-radius:var(--radius)}
 input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
 input:disabled{background:var(--surface-2);color:var(--text-2)}
+input[readonly],select:disabled{background:var(--surface-2);color:var(--text-2);cursor:not-allowed}
 input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
 .fx{display:flex;align-items:center;gap:5px}
 .fx u{font-size:12px;color:var(--text-2);text-decoration:none;white-space:nowrap}
@@ -119,6 +120,7 @@ tr.neg td{color:var(--desc)}
   <div>
     <h1>Calculadora NOC/SOC</h1>
     <p class="sub" style="margin:4px 0 0"><a href="/parametros">Parâmetros</a> · <a href="/documentacao">Documentação</a></p>
+    <p class="sub" style="margin:4px 0 0">Campos em cinza são parâmetros e só mudam na página Parâmetros.</p>
     <p class="sub" id="meta">Carregando parâmetros…</p>
   </div>
   <div class="btns">
@@ -385,7 +387,6 @@ tr.neg td{color:var(--desc)}
   <p class="sub">Salvar a proposta grava o escopo, o resultado e uma cópia de todos os parâmetros usados, para a cotação poder ser reproduzida depois. Salvar os parâmetros muda o padrão para todas as próximas propostas e fica registrado na auditoria.</p>
   <div class="btns">
     <button class="pri" id="salvarProp">Salvar esta proposta</button>
-    <button id="salvarPar">Salvar parâmetros como padrão</button>
     <button id="imprimirExec">Imprimir visão executiva</button>
     <button class="pri" id="imprimirFull">Imprimir proposta completa</button>
     <button id="verProp">Ver propostas salvas</button>
@@ -640,15 +641,18 @@ async function load(){
     set('meta',j.length+' parâmetros carregados do banco · atualizado em '+
       new Date(j.reduce((a,p)=>p.atualizado_em>a?p.atualizado_em:a,'')+'Z').toLocaleString('pt-BR'));
   }catch(err){set('meta','Não foi possível carregar os parâmetros: '+err.message+'. Confira o acesso e tente de novo.')}
+  travarParametros();
   calc();
 }
 
-el('salvarPar').addEventListener('click',async()=>{
-  const body=PKEYS.filter(k=>el(k)).map(k=>({chave:k,valor:g(k)}));
-  const r=await fetch('/api/parametros',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
-  const j=await r.json();toast(j.alterados+' parâmetro(s) alterado(s) e registrado(s) na auditoria.');
-  if(j.alterados)load();
-});
+// Campos de parâmetro: só leitura nesta tela. Alteração é feita na página Parâmetros.
+function travarParametros(){
+  const ids=[...PKEYS];
+  W.forEach((w,i)=>{ids.push('wf'+i,'wg'+i)});
+  ids.forEach(id=>{const e=el(id);if(!e)return;
+    if(e.tagName==='SELECT')e.disabled=true;else e.readOnly=true;
+  });
+}
 el('salvarProp').addEventListener('click',async()=>{
   const cli=el('cliente').value.trim();
   if(!cli){toast('Informe o cliente antes de salvar.');el('cliente').focus();return}
