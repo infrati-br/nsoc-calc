@@ -32,7 +32,7 @@ curl http://localhost:8090/api/saude   # deve responder {"ok":true,...}
 
 ## Como a equipe acessa
 
-O login é feito pelo **Cloudflare Access**, na frente do túnel. A aplicação publica a porta 8090 do host em todas as interfaces (porta interna do container: 8000), então a única entrada é o **Cloudflare Tunnel (cloudflared)**, apontando para `http://10.0.1.100:8090`, com o nome `calc.infrati.cloud`. Quem fez cada alteração é lido do cabeçalho `Cf-Access-Authenticated-User-Email`, que o Access envia. **Importante:** a aplicação não confere o token do Access. Se alguém conseguir falar com a porta 8000 sem passar pelo túnel, não há barreira de login. Por isso a porta fica só no localhost.
+O login é feito pelo **Cloudflare Access**, na frente do túnel. A aplicação publica a porta 8090 do host em todas as interfaces (porta interna do container: 8000), e o caminho recomendado é o **Cloudflare Tunnel (cloudflared)**, apontando para `http://10.0.1.100:8090`, com o nome `calc.infrati.cloud`. Quem fez cada alteração é lido do cabeçalho `Cf-Access-Authenticated-User-Email`, que o Access envia. **Importante:** a aplicação não confere o token do Access. Como a porta 8090 está em todas as interfaces, qualquer host da rede interna que a alcance passa direto pela aplicação, sem login. Restrinja essa porta no firewall do servidor para aceitar só o tráfego do cloudflared.
 
 ## Testes
 
