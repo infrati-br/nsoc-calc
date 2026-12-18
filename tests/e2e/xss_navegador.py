@@ -36,6 +36,7 @@ async def main():
         await pg.wait_for_timeout(1500)
         xss_inv = await pg.evaluate("window.__xss||0")
         texto_inv = await pg.inner_text("#inv")
+        await pg.click("button[data-aba=resultado]")
         await pg.click("#verProp"); await pg.wait_for_timeout(600)
         xss_lista = await pg.evaluate("window.__xss||0")
         await b.close()

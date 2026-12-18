@@ -781,10 +781,35 @@ el('verProp').addEventListener('click',async()=>{
     j.map(p=>{const res=JSON.parse(p.resultado);return '<tr><td>'+p.id+'</td><td>'+esc(p.cliente)+'</td><td>'+
       (SERV[p.servico]||esc(p.servico))+'</td><td class="n">'+vv(res.mensalidade)+'</td><td class="n">'+vv(res.tcv)+'</td><td class="n">'+
       (res.margem==null?'—':pc(res.margem))+'</td><td>'+new Date(p.criado_em.replace(' ','T')+'Z').toLocaleString('pt-BR')+
-      '</td><td><button data-id="'+p.id+'" data-modo="exec">Executiva</button> <button data-id="'+p.id+'" data-modo="full">Completa</button> <button data-del="'+p.id+'">Excluir</button></td></tr>'}).join('')+'</tbody></table>'
+      '</td><td><button data-carregar="'+p.id+'">Carregar</button> <button data-id="'+p.id+'" data-modo="exec">Executiva</button> <button data-id="'+p.id+'" data-modo="full">Completa</button> <button data-del="'+p.id+'">Excluir</button></td></tr>'}).join('')+'</tbody></table>'
     :'<p class="muted">Nenhuma proposta salva ainda.</p>';
 });
+async function carregarProposta(id){
+  const r=await fetch('/api/propostas/'+id); const p=await r.json();
+  if(p.erro){toast(p.erro);return}
+  const ent=JSON.parse(p.entrada), res=JSON.parse(p.resultado), esc=res.escopo||{};
+  el(({both:'bB',noc:'bN',soc:'bS'})[p.servico]||'bB').click();
+  el('cliente').value=p.cliente||'';
+  el('mo').value=ent.meses||res.meses||36;
+  el('loc').value=ent.localidades??1;
+  el('rep').value=String(ent.nos_indexer??1);
+  el('arm').value=String(ent.archive_meses??12);
+  const det=ent.dispositivos||[], niveis=['Simples','Médio','Complexo'];
+  T.forEach((t,i)=>{const d=det.find(x=>x.grupo===t[0]);
+    el('q'+i).value=d?d.qtd:0; el('l'+i).value=String(d?Math.max(0,niveis.indexOf(d.nivel)):0)});
+  const ag=ent.agentes||[];
+  W.forEach((w,i)=>{const a=ag.find(x=>x.tipo===w[0]); el('wa'+i).value=a?a.agentes:0});
+  el('tierN').value=String((esc.horas?.tier_noc||1)-1);
+  el('tierS').value=String((esc.horas?.tier_soc||1)-1);
+  ADDS.noc=(esc.noc?.itens||[]).filter(x=>x[4]).map(x=>x[1]);
+  ADDS.soc=(esc.soc?.itens||[]).filter(x=>x[4]).map(x=>x[1]);
+  calc(); renderEscopo('noc'); renderEscopo('soc');
+  abrirAba('cliente');
+  toast('Proposta #'+id+' carregada. Os parâmetros usados são os atuais.');
+}
 el('listaProp').addEventListener('click',async e=>{
+  const c=e.target.closest('button[data-carregar]');
+  if(c){carregarProposta(c.dataset.carregar);return}
   const x=e.target.closest('button[data-del]');
   if(x){
     const id=x.dataset.del, p=PROPS[id];
