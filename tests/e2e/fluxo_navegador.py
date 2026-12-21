@@ -10,7 +10,7 @@ import urllib.request
 from playwright.async_api import async_playwright
 
 BASE = f"http://127.0.0.1:{sys.argv[1]}"
-MENU = ["Nova cotação", "Tiers e escopo", "Preços e parâmetros", "Histórico", "Como funciona"]
+MENU = ["Nova cotação", "Propostas", "Tiers e escopo", "Preços e parâmetros", "Histórico", "Como funciona"]
 
 
 def api(caminho):
@@ -36,8 +36,8 @@ async def main():
         await pg.goto(BASE + "/")
         await pg.wait_for_timeout(1200)
         ok("passo 1 aberto ao entrar", await pg.locator('[data-pane="1"]').is_visible())
-        ok("menu tem as cinco telas com o mesmo nome",
-           [await pg.locator("nav.menu a").nth(i).inner_text() for i in range(5)] == MENU)
+        ok("menu tem as seis telas com o mesmo nome",
+           [await pg.locator("nav.menu a").nth(i).inner_text() for i in range(6)] == MENU)
         ok("tiers carregados nos dois servicos", await pg.locator("#tn option").count() == 3 and await pg.locator("#ts option").count() == 3)
         ok("add-ons aparecem para o tier escolhido", await pg.locator("#addN input").count() >= 1)
         ok("parametros nao sao campos editaveis na cotacao",

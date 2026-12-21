@@ -147,6 +147,7 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
   </div>
   <nav class="menu" aria-label="Telas do sistema">
     <a href="/" aria-current="page">Nova cotação</a>
+    <a href="/propostas">Propostas</a>
     <a href="/tiers">Tiers e escopo</a>
     <a href="/parametros">Preços e parâmetros</a>
     <a href="/graficos">Histórico</a>
@@ -694,12 +695,22 @@ function calc(){
   set('u_se',d2(pv('epa')));set('u_sc',brl(pv('epa')*cEp));
   set('ociMsg','Preços OCI: OCPU '+brl(oc)+' por mês · memória '+brl(orm)+' por GB · disco em bloco '+brl4(obl)+' por GB · archive '+brl4(oar)+' por GB.');
 
+  // ----- Dimensionamento guardado com a proposta (base do Excel) -----
+  const DIM={versao:1,intervalo_s:iv,nocContratado:nOn,socContratado:sOn,
+    grupos:T.map((t,i)=>({grupo:t[0],descricao:t[1]||'',qtd:inp('q'+i),nivel:OPC_COMPL[Math.min(3,sel('l'+i,0))],classe:sel('c'+i,2)})),
+    zabbix:nOn?{tier:zt[1],limite_metricas:zt[0],vcpu:zt[2],ram_gb:zt[3],vcpu_oci:zCpu,disco_gb:zDisk,backup_gb:zBk,proxies:loc,
+      custos:{cpu:zc[0],ram:zc[1],disco:zc[2],backup:zc[3],total:nInf}}:null,
+    wazuh:sOn?{modo:aio?'minimo':'recomendado',estacoes:est,servidores:srvS,fontes_log:logS,ativos:ag,eps:epsC,
+      vcpu:wCpu,ram_gb:wRam,disco_gb:wDisk,arquivo_gb:arGB,replicas:rep,archive_meses:arm,
+      endpoints:W.map((w,i)=>({tipo:w[0],agentes:inp('wa'+i),eps:inp('wa'+i)*w[2],gb_90d:inp('wa'+i)*w[3]})).filter(x=>x.agentes>0),
+      custos:{cpu:wc[0],ram:wc[1],disco:wc[2],archive:wc[3],total:sInf}}:null,
+    oci:{ocpu:oc,ram_gb:orm,bloco_gb:obl,archive_gb:oar}};
   // ----- Resultado guardado com a proposta -----
   const dv=(N?N.vol+N.prazoV+N.comboV:0)+(S?S.vol+S.prazoV+S.comboV:0);
   LAST={entrada:{servico:svc,cliente:el('cliente').value,meses,localidades:loc,dispositivos:det,
       agentes:wdet,archive_meses:arm,nos_indexer:rep,horas:horasH,tiers:{noc:tN+1,soc:tS+1},
       adds:ADDS,classes:T.map((t,i)=>({grupo:t[0],classe:sel('c'+i,2)}))},
-    resultado:{dispositivos:hosts,metricas:metrics,nvps:+nvps.toFixed(2),eps:+epsC.toFixed(1),
+    resultado:{dimensionamento:DIM,dispositivos:hosts,metricas:metrics,nvps:+nvps.toFixed(2),eps:+epsC.toFixed(1),
       faixa_zabbix:zt[1],infra_noc:+(nOn?nInf:0).toFixed(2),infra_soc:+(sOn?sInf:0).toFixed(2),
       time_noc:+(nOn?timeN:0).toFixed(2),time_soc:+(sOn?timeS:0).toFixed(2),
       custo_por_nvps:+cNv.toFixed(4),custo_por_eps:+cEp.toFixed(4),
@@ -917,7 +928,7 @@ el('listaProp').addEventListener('click',async e=>{
   imprimir({...JSON.parse(p.resultado),cliente:p.cliente,servico:p.servico,data:p.criado_em.replace(' ','T')+'Z'},b.dataset.modo);
 });
 
-load();
+load().then(()=>{const q=new URLSearchParams(location.search).get('proposta');if(q&&/^[1-9][0-9]{0,11}$/.test(q))carregarProposta(q)});
 </script>
 </body>
 </html>

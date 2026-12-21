@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Propostas salvas · Cotação NOC/SOC</title>
+<style>
+:root{--bg:#f6f7f9;--surface:#fff;--text:#14181f;--text-2:#5b6472;--border:#dde2ea;--accent:#0b5ea8;--warn:#9a6700;--danger:#b42318}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text)}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+header{margin-bottom:6px}
+h1{font-size:22px;margin:0 0 4px}
+.lead{color:var(--text-2);margin:0 0 12px}
+nav.menu{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--border);padding:0 0 8px;margin:8px 0 14px}
+nav.menu a{color:var(--text-2);text-decoration:none;padding:6px 12px;border-radius:8px;font-size:14px}
+nav.menu a:hover{background:#f0f0ee;color:var(--text)}
+nav.menu a[aria-current=page]{background:#e6f1fb;color:var(--accent);font-weight:600}
+.barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:12px 0}
+input[type=search]{font:inherit;padding:8px 10px;border:1px solid var(--border);border-radius:8px;min-width:260px;background:#fff}
+.contagem{color:var(--text-2);font-size:14px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+th,td{padding:9px 10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle;font-size:14px}
+th{background:#f3f6f9;font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+td.acoes{white-space:nowrap}
+td.acoes a{color:var(--accent);text-decoration:none;margin-right:12px;font-size:14px}
+td.acoes a:hover{text-decoration:underline}
+.neg{color:var(--danger)}
+.vazio{color:var(--text-2);padding:24px 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.nota{border-left:4px solid var(--accent);background:#eef5fc;padding:10px 14px;border-radius:6px;margin:16px 0;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Propostas salvas</h1>
+  <p class="lead">Cada cotação salva aparece aqui. Abra para revisar na calculadora ou exporte para Excel.</p>
+  <nav class="menu" aria-label="Telas do sistema">
+    <a href="/">Nova cotação</a>
+    <a href="/propostas" aria-current="page">Propostas</a>
+    <a href="/tiers">Tiers e escopo</a>
+    <a href="/parametros">Preços e parâmetros</a>
+    <a href="/graficos">Histórico</a>
+    <a href="/documentacao">Como funciona</a>
+  </nav>
+</header>
+
+<div class="barra">
+  <label for="busca" class="sr">Buscar proposta</label>
+  <input type="search" id="busca" placeholder="Buscar por cliente ou serviço">
+  <span class="contagem" id="contagem"></span>
+</div>
+
+<div id="lista"><p class="vazio">Carregando propostas…</p></div>
+
+<p class="nota">Excel <b>cliente</b>: resumo, composição de preço e escopo, sem custo nem margem. Excel <b>interno</b>: acrescenta dimensionamento, custo, margem e os parâmetros usados. Os totais são fórmulas, então você pode editar a composição no arquivo.</p>
+</div>
+
+<script>
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const brl=v=>v==null||isNaN(v)?'—':'R$ '+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pc=v=>v==null||isNaN(v)?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+const SERV={both:'NOC e SOC',noc:'NOC',soc:'SOC'};
+const dataHora=s=>s?new Date(s.replace(' ','T')+'Z').toLocaleString('pt-BR'):'—';
+
+let PROPOSTAS=[];
+
+function linhas(filtro){
+  const f=filtro.trim().toLowerCase();
+  return PROPOSTAS.filter(p=>!f||(p.cliente||'').toLowerCase().includes(f)||(SERV[p.servico]||p.servico||'').toLowerCase().includes(f));
+}
+
+function render(){
+  const alvo=document.getElementById('lista');
+  const itens=linhas(document.getElementById('busca').value);
+  document.getElementById('contagem').textContent=itens.length+' de '+PROPOSTAS.length+' proposta(s)';
+  if(!PROPOSTAS.length){alvo.innerHTML='<p class="vazio">Nenhuma cotação salva ainda. Salve uma na calculadora e ela aparece aqui.</p>';return}
+  if(!itens.length){alvo.innerHTML='<p class="vazio">Nenhuma proposta com esse filtro.</p>';return}
+  alvo.innerHTML='<table><thead><tr><th>Nº</th><th>Cliente</th><th>Serviço</th><th class="n">Mensalidade</th><th class="n">Total do contrato</th><th class="n">Margem</th><th>Salva em</th><th>Ações</th></tr></thead><tbody>'+
+    itens.map(p=>{
+      const r=p.res||{};
+      const margem=r.margem;
+      return '<tr>'+
+        '<td>'+esc(p.id)+'</td>'+
+        '<td>'+esc(p.cliente)+'</td>'+
+        '<td>'+esc(SERV[p.servico]||p.servico)+'</td>'+
+        '<td class="n">'+brl(r.mensalidade)+'</td>'+
+        '<td class="n">'+brl(r.tcv)+'</td>'+
+        '<td class="n'+(margem!=null&&margem<0?' neg':'')+'">'+(margem==null?'—':pc(margem))+'</td>'+
+        '<td>'+esc(dataHora(p.criado_em))+'</td>'+
+        '<td class="acoes">'+
+          '<a href="/?proposta='+encodeURIComponent(p.id)+'">Abrir</a>'+
+          '<a href="/api/propostas/'+encodeURIComponent(p.id)+'/xlsx?modo=cliente">Excel cliente</a>'+
+          '<a href="/api/propostas/'+encodeURIComponent(p.id)+'/xlsx?modo=interno">Excel interno</a>'+
+        '</td></tr>';
+    }).join('')+'</tbody></table>';
+}
+
+async function carregar(){
+  try{
+    const r=await fetch('/api/propostas');
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.erro||'Falha ao carregar');
+    PROPOSTAS=j.map(p=>{
+      let res={};
+      try{res=JSON.parse(p.resultado||'{}')}catch(e){}
+      return {...p,res};
+    });
+    render();
+  }catch(err){
+    document.getElementById('lista').innerHTML='<p class="vazio">Não foi possível carregar as propostas: '+esc(err.message)+'</p>';
+  }
+}
+
+document.getElementById('busca').addEventListener('input',render);
+carregar();
+</script>
+</body>
+</html>

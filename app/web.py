@@ -7,6 +7,7 @@ import os
 from flask import Flask, Response, g, jsonify, request
 from werkzeug.exceptions import HTTPException
 
+from . import exportacao
 from . import validacao as v
 from .config import Config
 from .d1 import D1
@@ -129,7 +130,7 @@ def create_app(config: Config | None = None, banco=None) -> Flask:
     @app.get("/api/propostas")
     def listar_propostas():
         linhas, _ = db.run(
-            "SELECT id, cliente, servico, resultado, criado_por, criado_em FROM propostas ORDER BY id DESC LIMIT 50"
+            "SELECT id, cliente, servico, resultado, criado_por, criado_em FROM propostas ORDER BY id DESC LIMIT 200"
         )
         return jsonify(linhas)
 
@@ -149,6 +150,25 @@ def create_app(config: Config | None = None, banco=None) -> Flask:
         if not linhas:
             return jsonify(erro="Proposta nao encontrada."), 404
         return jsonify(linhas[0])
+
+    @app.get("/api/propostas/<pid>/xlsx")
+    def exportar_proposta(pid):
+        pid = v.id_proposta(pid)
+        modo = request.args.get("modo", "cliente")
+        if modo not in exportacao.MODOS:
+            raise ErroHttp(400, "Modo invalido.")
+        linhas, _ = db.run("SELECT * FROM propostas WHERE id = ?", (pid,))
+        if not linhas:
+            raise ErroHttp(404, "Proposta nao encontrada.")
+        if modo == "interno":
+            log.info("exportacao interna da proposta %s por %s", pid, g.usuario)
+        dados = exportacao.gerar_xlsx(linhas[0], pid, modo)
+        nome = exportacao.nome_arquivo(pid, linhas[0].get("cliente", ""), modo)
+        return Response(
+            dados,
+            mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f'attachment; filename="{nome}"'},
+        )
 
     @app.delete("/api/propostas/<pid>")
     def excluir_proposta(pid):
@@ -194,6 +214,10 @@ def create_app(config: Config | None = None, banco=None) -> Flask:
     @app.get("/parametros")
     def pagina_parametros():
         return pagina_estatica("parametros.html")
+
+    @app.get("/propostas")
+    def pagina_propostas():
+        return pagina_estatica("propostas.html")
 
     @app.get("/documentacao")
     def pagina_documentacao():
