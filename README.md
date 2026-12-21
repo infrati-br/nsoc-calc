@@ -11,10 +11,10 @@ app/
   validacao.py  regras de entrada, sem banco e sem rede
   config.py     variáveis de ambiente
   static/       página e logotipo
-tests/          111 testes unitários e de segurança (pytest); e2e em tests/e2e (ver abaixo)
+tests/          123 testes unitários e de segurança (pytest); e2e em tests/e2e (ver abaixo)
 schema.sql      estrutura do banco (referência)
 seed.sql        parâmetros iniciais (referência; sem chaves antigas)
-migrations/     alterações do banco, em ordem: 002 a 008
+migrations/     alterações do banco, em ordem: 002 a 009
 ```
 
 ## Migrações do D1
@@ -52,8 +52,19 @@ pip install -r requirements.txt pytest
 pytest -q
 ```
 
+Os testes de navegador rodam contra um servidor local com banco de teste (Chrome em `/usr/bin/google-chrome`, Playwright instalado):
+
+```bash
+python tests/e2e/servidor_local.py /tmp/e2e.db 8765      # sobe a app com banco de teste
+python tests/e2e/fluxo_navegador.py 8765                 # fluxo completo da cotação
+python tests/e2e/margem_navegador.py 8765                # confere a conta da margem interna
+python tests/e2e/xss_navegador.py 8765                   # confere que o texto do usuário não executa
+python tests/e2e/paridade_planilha.py 8765               # confere os valores com a planilha de referência
+```
+
+`requirements.lock` tem as versões testadas. Para reproduzir exatamente essas versões: `pip install -r requirements.lock`. O Dockerfile usa `requirements.txt`, então o lock fica como referência até ser adotado.
+
 ## Limitações conhecidas
 
 - **Banco:** o D1 é SQLite. A regra da equipe pede MariaDB ou PostgreSQL. Por enquanto continua no D1, como combinado. Para migrar ao PostgreSQL em 10.0.1.101, basta trocar a classe `D1` por um driver equivalente com o mesmo método `run(sql, params)`, e trocar `?` por `%s`.
 - **Transação:** a API REST do D1 executa uma instrução por vez. A alteração de parâmetro e o registro de auditoria são duas chamadas; se a segunda falhar, a alteração fica sem registro. O erro é logado.
-- **Exclusão de propostas** não entra na auditoria.

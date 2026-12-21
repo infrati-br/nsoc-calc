@@ -688,11 +688,11 @@ function calc(){
   set('m_custo',brl(custoM));set('m_liq',brl(liquida));set('t_mg',pc(marg));set('m_min',pc(pv('margemin')));
   el('t_mg').style.color=marg<pv('margemin')?'var(--danger)':'';
   const impostosM=P*tx, margemM=P-custoM-impostosM;
-  const partes=[infra,timeC+espC,impostosM,Math.max(0,margemM)];
-  const nomes=['Custo de infraestrutura','Custo do time e horas','Impostos','Margem bruta antes do time'];
+  const valores=[infra,timeC+espC,impostosM,margemM];
+  const nomes=['Custo de infraestrutura','Custo do time e horas','Impostos','Margem mensal, depois de infra, time e impostos'];
   const cores=['var(--infra)','var(--noc)','var(--imp)','var(--ok)'];
-  partes.forEach((v,i)=>{el('bc'+(i+1)).style.width=(P?Math.max(0,v)/P*100:0)+'%'});
-  html('leg',partes.map((v,i)=>'<span><i style="background:'+cores[i]+'"></i>'+nomes[i]+' '+brl(v)+'</span>').join(''));
+  valores.forEach((v,i)=>{el('bc'+(i+1)).style.width=(P?Math.max(0,v)/P*100:0)+'%'});
+  html('leg',valores.map((v,i)=>'<span><i style="background:'+cores[i]+'"></i>'+nomes[i]+' '+brl(v)+'</span>').join(''));
   set('tmsg',infra+timeC>0?'O time é '+pc(timeC/(infra+timeC)*100)+' do custo mensal de infra e time.':'');
   if(marg<pv('margemin'))el('tmsg').innerHTML+=' <span style="color:var(--danger)">A margem está abaixo do mínimo de '+pc(pv('margemin'))+'. Ajuste o preço, o time ou a infraestrutura antes de enviar.</span>';
 
