@@ -142,6 +142,7 @@ async function carregar(){
 
 const num=(x,c)=>x==null||isNaN(x)?'—':Number(x).toLocaleString('pt-BR',{minimumFractionDigits:c,maximumFractionDigits:c});
 const kpi=(rotulo,valor)=>'<div class="kpi"><span>'+rotulo+'</span><b>'+valor+'</b></div>';
+const setupTexto=(meses,setup,mensal)=>!setup?'Sem setup neste prazo: '+meses+' meses são isentos.':'Setup = '+(mensal?num(setup/mensal,1):'—')+' mensalidade(s) do serviço, no prazo de '+meses+' meses.';
 const modal=document.getElementById('modal');
 
 function abrirModal(id){
@@ -156,7 +157,7 @@ function abrirModal(id){
   ].filter(Boolean).map(x=>'<tr><td>'+esc(x[0])+'</td><td class="n">'+brl(x[1])+'</td><td class="n">'+(x[2]==null?'—':brl(x[2]))+'</td></tr>').join('');
   document.getElementById('modalCorpo').innerHTML=
     '<p class="lead">'+esc(SERV[s]||s)+' · '+esc(r.meses||'')+' meses · salva em '+esc(dataHora(p.criado_em))+'</p>'+
-    '<div class="kpis">'+kpi('Mensalidade, por mês',brl(r.mensalidade))+kpi('Setup, uma vez',brl(r.setup))+kpi('Total do contrato',brl(r.tcv))+kpi('Piso de negociação',brl(r.piso))+'</div>'+
+    '<div class="kpis">'+kpi('Mensalidade, por mês',brl(r.mensalidade))+kpi('Setup, uma vez',brl(r.setup)+'<small class="muted" style="display:block;font-weight:400;margin-top:4px">'+esc(setupTexto(r.meses,r.setup,(r.mensal_noc||0)+(r.mensal_soc||0)))+'</small>')+kpi('Total do contrato',brl(r.tcv))+kpi('Piso de negociação',brl(r.piso))+'</div>'+
     '<h3>Composição de preço</h3>'+
     '<table><thead><tr><th>Serviço</th><th class="n">Mensalidade</th><th class="n">Setup</th></tr></thead><tbody>'+linhas+'</tbody></table>'+
     '<h3>Dimensionamento</h3><table><tbody>'+

@@ -214,13 +214,7 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
     <div class="acc" style="background:var(--noc)"></div>
     <h2>NOC: inventário do cliente</h2>
     <p class="sub">O monitoramento usa todos os grupos. Para o preço, cada grupo conta como servidor, como equipamento de rede ou não conta (por exemplo, IoT monitorado por ping e porta).</p>
-    <div class="tabela-rolagem">
-      <table class="inv">
-        <colgroup><col style="width:34%"><col style="width:16%"><col style="width:22%"><col style="width:28%"></colgroup>
-        <thead><tr><th class="esq">Grupo</th><th>Quantidade</th><th class="esq">Complexidade no monitoramento</th><th class="esq">Conta no preço como</th></tr></thead>
-        <tbody id="invCorpo"></tbody>
-      </table>
-      <h3 style="margin-top:14px">Como escolher a complexidade</h3>
+      <h3 style="margin-top:0">Como escolher a complexidade</h3>
       <p class="muted" style="margin:0 0 8px">A complexidade define quantas métricas cada dispositivo gera. Isso afeta a infraestrutura e o custo do time, mas o preço de tabela depende só da classe "Conta no preço como". Os números abaixo vêm de Preços e parâmetros e não são editados aqui.</p>
       <div class="cols">
         <div class="lvl"><div class="tag" style="background:#5DCAA5"></div><b>Simples</b> <span class="muted">· média de <span id="leg_lv0"></span> métricas por dispositivo</span>
@@ -237,6 +231,12 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
           <p class="muted">Ex.: impressora, CFTV, controle de acesso, catracas, sensores.</p></div>
       </div>
       <p class="muted" style="margin:8px 0 0">Quantidades de métricas por nível são editadas em <a href="/parametros">Preços e parâmetros</a>.</p>
+    <div class="tabela-rolagem">
+      <table class="inv">
+        <colgroup><col style="width:34%"><col style="width:16%"><col style="width:22%"><col style="width:28%"></colgroup>
+        <thead><tr><th class="esq">Grupo</th><th>Quantidade</th><th class="esq">Complexidade no monitoramento</th><th class="esq">Conta no preço como</th></tr></thead>
+        <tbody id="invCorpo"></tbody>
+      </table>
       <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="apsCtrl" style="width:auto;margin-top:3px"><span>Access points ligados a uma controladora que já é contada <small class="muted">(marcado: os APs não entram no preço; desmarcado: contam como equipamento de rede)</small></span></label>
     </div>
     <p class="resumo" id="invResumo"></p>
@@ -316,7 +316,7 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
     <h2>Total da proposta</h2>
     <div class="kpis">
       <div class="kpi dest"><span>Mensalidade, por mês</span><b id="t_pr"></b></div>
-      <div class="kpi"><span>Setup, pago uma vez</span><b id="t_su"></b></div>
+      <div class="kpi"><span>Setup, pago uma vez</span><b id="t_su"></b><small class="muted" id="t_suf" style="display:block;margin-top:4px"></small></div>
       <div class="kpi"><span>Valor total do contrato</span><b id="t_tcv"></b></div>
       <div class="kpi"><span>Piso de negociação, por mês</span><b id="t_piso"></b></div>
     </div>
@@ -662,6 +662,7 @@ function calc(){
 
   set('invResumo','Para o preço: '+int(srv)+' servidores ou VMs, '+int(eq)+' equipamentos de rede e '+int(nao)+' que não contam. Para o monitoramento entram '+int(hosts)+' itens e '+int(metrics)+' métricas.');
   set('socResumo','Para o preço: '+int(ag)+' ativos (estações, servidores e fontes de log). Eventos por segundo estimados: '+d2(epsC)+'.');
+  set('t_suf',txtSetup(meses,su,(N?N.mensal:0)+(S?S.mensal:0)));
   set('t_pr',brl(P));set('t_su',brl(su));set('t_tcv',brl(tcv));set('t_piso',brl(piso));
   set('t_serv',brl(servs));set('t_horas',brl(horasV));set('t_pr2',brl(P));
   set('t_horasd',horasH?int(horasH)+' h por mês × '+brl(pv('hora_esp'))+' a hora':'não contratadas');
@@ -806,6 +807,8 @@ el('salvarProp').addEventListener('click',async()=>{
 const vv=(x,f)=>(x==null||isNaN(x))?'—':(f?f(x):brl(x));
 const numPt=(x,c)=>x==null?'—':Number(x).toLocaleString('pt-BR',{minimumFractionDigits:c,maximumFractionDigits:c});
 const somaOp=(a,b)=>(a==null&&b==null)?null:(a||0)+(b||0);
+const txtSetup=(meses,setup,mensal)=>!setup?'Sem setup neste prazo: '+meses+' meses são isentos.':
+  'Setup = '+(mensal?fm(setup/mensal,1):'—')+' mensalidade(s) do serviço, no prazo de '+meses+' meses.';
 const fmtData=s=>(s?new Date(s):new Date()).toLocaleDateString('pt-BR');
 function folha(d,modo){
   const exec=modo==='exec', s=d.servico||'both';
@@ -825,7 +828,7 @@ function folha(d,modo){
     '</div>'+
     '<div class="kpis">'+
       '<div class="kpi"><span>Mensalidade, por mês</span><b>'+vv(d.mensalidade)+'</b></div>'+
-      '<div class="kpi"><span>Setup, pago uma vez</span><b>'+vv(d.setup)+'</b></div>'+
+      '<div class="kpi"><span>Setup, pago uma vez</span><b>'+vv(d.setup)+'</b><small>'+txtSetup(d.meses,d.setup,(d.mensal_noc||0)+(d.mensal_soc||0))+'</small></div>'+
       '<div class="kpi"><span>Valor total do contrato</span><b>'+vv(d.tcv)+'</b></div>'+
     '</div>'+
     '<h2>Composição de preço</h2>'+
