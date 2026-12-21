@@ -98,7 +98,7 @@ def test_proposta_corpo_nao_objeto_recusado():
 
 
 # ---------- tabelas ----------
-INVENTARIO_OK = [["Links", "", 31, 0], ["Firewalls", "desc", 16, 2]]
+INVENTARIO_OK = [["Links", "", 31, 0, 1], ["Firewalls", "desc", 16, 2, 1]]
 
 
 def test_tabela_inventario_valida_passa():
@@ -106,13 +106,14 @@ def test_tabela_inventario_valida_passa():
 
 
 @pytest.mark.parametrize("linha", [
-    ["Links", "", 31, 3],          # complexidade fora de 0..2
-    ["Links", "", -1, 0],          # quantidade negativa
-    ["Links", "", 100001, 0],      # quantidade acima do limite
-    ["", "", 1, 0],                # nome vazio
-    ["Links", "", "31", 0],        # quantidade como texto
-    ["Links", "", 1],              # campos a menos
-    ["Links", "x" * 201, 1, 0],    # descricao longa
+    ["Links", "", 31, 3, 1],       # complexidade fora de 0..2
+    ["Links", "", 31, 0, 3],       # classe no preco fora de 0..2
+    ["Links", "", -1, 0, 1],       # quantidade negativa
+    ["Links", "", 100001, 0, 1],   # quantidade acima do limite
+    ["", "", 1, 0, 1],             # nome vazio
+    ["Links", "", "31", 0, 1],     # quantidade como texto
+    ["Links", "", 1, 0],           # campos a menos (4, o formato antigo)
+    ["Links", "x" * 201, 1, 0, 1], # descricao longa
 ])
 def test_tabela_inventario_linha_invalida(linha):
     _recusa(v.tabela_para_gravar, "inventario", [linha])
@@ -120,7 +121,7 @@ def test_tabela_inventario_linha_invalida(linha):
 
 def test_tabela_sem_linhas_ou_com_demais():
     _recusa(v.tabela_para_gravar, "inventario", [])
-    _recusa(v.tabela_para_gravar, "inventario", [["a", "", 1, 0]] * 51)
+    _recusa(v.tabela_para_gravar, "inventario", [["a", "", 1, 0, 1]] * 51)
     _recusa(v.tabela_para_gravar, "inventario", "texto")
 
 

@@ -25,7 +25,7 @@ async def main():
     with urllib.request.urlopen(BASE + "/api/tabelas") as r:
         original = next(t["dados"] for t in json.loads(r.read()) if t["chave"] == "inventario")
     # Grava um grupo de inventario e um cliente com o payload.
-    enviar("PUT", "/api/tabelas/inventario", {"dados": [[PAYLOAD, PAYLOAD, 5, 1]]})
+    enviar("PUT", "/api/tabelas/inventario", {"dados": [[PAYLOAD, PAYLOAD, 5, 1, 0]]})
     enviar("POST", "/api/propostas", {"cliente": PAYLOAD, "servico": "noc", "resultado": {"mensalidade": 1}})
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])

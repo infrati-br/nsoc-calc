@@ -104,6 +104,10 @@ tr.neg td{color:var(--desc)}
 .folha tr.tot td{font-weight:700;border-top:1.5px solid #333;border-bottom:none}
 .folha .rod{margin-top:16px;font-size:8.5pt;color:#666;border-top:1px solid #e3e8ee;padding-top:6px}
 .folha .aviso{margin-top:8px;font-size:9pt;color:#7a1d1d;font-weight:600}
+.pt{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px}
+.pt th,.pt td{padding:5px 6px;text-align:left;border-bottom:1px solid var(--border-2,#e3e8ee)}
+.pt input{width:100%;max-width:120px}
+.folha .n,.n{text-align:right}
 </style>
 </head>
 <body>
@@ -155,7 +159,7 @@ tr.neg td{color:var(--desc)}
 
 <div class="card">
   <h2>NOC: o que será monitorado</h2>
-  <div class="grid" id="inv" style="grid-template-columns:1fr 92px 128px"></div>
+  <div class="grid" id="inv" style="grid-template-columns:1fr 84px 118px 170px"></div>
   <h3>Localidades e proxies</h3>
   <p class="sub">Cada localidade recebe ao menos um proxy. O proxy roda no cliente, então não gera custo de infraestrutura para nós, mas consome horas de implantação.</p>
   <div class="cols">
@@ -218,45 +222,76 @@ tr.neg td{color:var(--desc)}
     </tbody></table>
 </div>
 
-<!-- ============ DESCONTO POR VOLUME ============ -->
+<!-- ============ TABELA DE PRECOS (PLANILHA) ============ -->
+<div class="card" id="cardPreco">
+  <h2>Tabela de preços por ativo</h2>
+  <p class="sub">Preço por ativo e por mês, igual à aba Tabela de preços da planilha. O tier escolhido define a coluna usada nesta proposta.</p>
+  <div class="cols">
+    <div><label for="tn">Tier do NOC nesta proposta</label><select id="tn"></select></div>
+    <div><label for="ts">Tier do SOC nesta proposta</label><select id="ts"></select></div>
+  </div>
+  <h3>NOC, Zabbix (R$ por mês)</h3>
+  <table class="pt"><thead><tr><th>Item</th><th>Tier 1</th><th>Tier 2</th><th>Tier 3</th></tr></thead><tbody>
+<tr><td>Servidor, VM ou nuvem, por ativo</td><td><input id="pn_srv_1" type="number" min="0" step="1"></td><td><input id="pn_srv_2" type="number" min="0" step="1"></td><td><input id="pn_srv_3" type="number" min="0" step="1"></td></tr>
+<tr><td>Equipamento de rede, por ativo</td><td><input id="pn_eq_1" type="number" min="0" step="1"></td><td><input id="pn_eq_2" type="number" min="0" step="1"></td><td><input id="pn_eq_3" type="number" min="0" step="1"></td></tr>
+<tr><td>Mensalidade mínima do NOC</td><td><input id="pn_min_1" type="number" min="0" step="1"></td><td><input id="pn_min_2" type="number" min="0" step="1"></td><td><input id="pn_min_3" type="number" min="0" step="1"></td></tr>
+  </tbody></table>
+  <h3>SOC, Wazuh (R$ por mês)</h3>
+  <table class="pt"><thead><tr><th>Item</th><th>Tier 1</th><th>Tier 2</th><th>Tier 3</th></tr></thead><tbody>
+<tr><td>Estação de trabalho, por agente</td><td><input id="ps_est_1" type="number" min="0" step="1"></td><td><input id="ps_est_2" type="number" min="0" step="1"></td><td><input id="ps_est_3" type="number" min="0" step="1"></td></tr>
+<tr><td>Servidor, por agente</td><td><input id="ps_srv_1" type="number" min="0" step="1"></td><td><input id="ps_srv_2" type="number" min="0" step="1"></td><td><input id="ps_srv_3" type="number" min="0" step="1"></td></tr>
+<tr><td>Outra fonte de log, sem agente</td><td><input id="ps_log_1" type="number" min="0" step="1"></td><td><input id="ps_log_2" type="number" min="0" step="1"></td><td><input id="ps_log_3" type="number" min="0" step="1"></td></tr>
+<tr><td>Mensalidade mínima do SOC</td><td><input id="ps_min_1" type="number" min="0" step="1"></td><td><input id="ps_min_2" type="number" min="0" step="1"></td><td><input id="ps_min_3" type="number" min="0" step="1"></td></tr>
+  </tbody></table>
+  <p class="muted" style="margin:8px 0 0">Tiers: NOC 1 Core Observability, 2 Proactive Operations, 3 Site Reliability &amp; Ops. SOC 1 Basic Autonomous, 2 Flex Managed, 3 Expert Strategy.</p>
+</div>
+
+<!-- ============ VOLUME, PRAZO E CONDICOES ============ -->
 <div class="card">
-  <h2>Desconto por volume</h2>
-  <p class="sub">Os dois fabricantes dão desconto por escala. O desconto incide sobre o preço, não sobre o custo, por isso sai da margem. A faixa ativa aparece destacada.</p>
+  <h2>Volume, prazo e condições comerciais</h2>
+  <p class="sub">O desconto por volume conta ativos, não NVPS. Cada serviço usa a sua contagem. A faixa ativa aparece destacada.</p>
   <div class="cols">
     <div>
-      <h3 style="margin-top:0">Por NVPS, no NOC</h3>
-      <div id="bandN"></div>
-      <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:8px">
-        <div><label for="dnl1">Fim da 1ª faixa</label><div class="fx"><input id="dnl1" type="number" min="0" step="10"><u>NVPS</u></div></div>
-        <div><label for="dnp1">Desconto</label><div class="fx"><input id="dnp1" type="number" min="0" max="100" step="1"><u>%</u></div></div>
-        <div><label for="dnl2">Fim da 2ª faixa</label><div class="fx"><input id="dnl2" type="number" min="0" step="10"><u>NVPS</u></div></div>
-        <div><label for="dnp2">Desconto</label><div class="fx"><input id="dnp2" type="number" min="0" max="100" step="1"><u>%</u></div></div>
-        <div><label>Acima da 2ª faixa</label><input type="text" value="sem limite" disabled></div>
-        <div><label for="dnp3">Desconto</label><div class="fx"><input id="dnp3" type="number" min="0" max="100" step="1"><u>%</u></div></div>
-      </div>
+      <h3 style="margin-top:0">Faixas de volume</h3>
+      <table class="pt"><thead><tr><th>Faixa</th><th>Acima de (ativos)</th><th>Desconto acumulado</th></tr></thead><tbody>
+        <tr><td>Faixa 2</td><td><input id="vol_lim_1" type="number" min="0" step="1"></td><td><input id="vol_desc_1" type="number" min="0" max="100" step="1"></td></tr>
+        <tr><td>Faixa 3</td><td><input id="vol_lim_2" type="number" min="0" step="1"></td><td><input id="vol_desc_2" type="number" min="0" max="100" step="1"></td></tr>
+        <tr><td>Faixa 4</td><td><input id="vol_lim_3" type="number" min="0" step="1"></td><td><input id="vol_desc_3" type="number" min="0" max="100" step="1"></td></tr>
+        <tr><td>Faixa 5</td><td><input id="vol_lim_4" type="number" min="0" step="1"></td><td><input id="vol_desc_4" type="number" min="0" max="100" step="1"></td></tr>
+      </tbody></table>
+      <div id="bandN" style="margin-top:10px"></div>
+      <div id="bandS" style="margin-top:6px"></div>
     </div>
     <div>
-      <h3 style="margin-top:0">Por EPS, no SOC</h3>
-      <div id="bandS"></div>
-      <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:8px">
-        <div><label for="dsl1">Fim da 1ª faixa</label><div class="fx"><input id="dsl1" type="number" min="0" step="10"><u>EPS</u></div></div>
-        <div><label for="dsp1">Desconto</label><div class="fx"><input id="dsp1" type="number" min="0" max="100" step="1"><u>%</u></div></div>
-        <div><label for="dsl2">Fim da 2ª faixa</label><div class="fx"><input id="dsl2" type="number" min="0" step="10"><u>EPS</u></div></div>
-        <div><label for="dsp2">Desconto</label><div class="fx"><input id="dsp2" type="number" min="0" max="100" step="1"><u>%</u></div></div>
-        <div><label>Acima da 2ª faixa</label><input type="text" value="sem limite" disabled></div>
-        <div><label for="dsp3">Desconto</label><div class="fx"><input id="dsp3" type="number" min="0" max="100" step="1"><u>%</u></div></div>
+      <h3 style="margin-top:0">Prazo e setup</h3>
+      <table class="pt"><thead><tr><th>Prazo</th><th>Desconto por prazo</th><th>Setup (mensalidades)</th></tr></thead><tbody>
+        <tr><td>12 meses</td><td><input id="prz_12" type="number" min="0" max="100" step="1"></td><td><input id="setup_12" type="number" min="0" step="0.5"></td></tr>
+        <tr><td>24 meses</td><td><input id="prz_24" type="number" min="0" max="100" step="1"></td><td><input id="setup_24" type="number" min="0" step="0.5"></td></tr>
+        <tr><td>36 meses</td><td><input id="prz_36" type="number" min="0" max="100" step="1"></td><td><input id="setup_36" type="number" min="0" step="0.5"></td></tr>
+      </tbody></table>
+      <p class="muted" style="margin:6px 0 0">Prazo entre 12 e 24 meses usa a faixa de 12; entre 24 e 36, a de 24.</p>
+      <div class="cols" style="margin-top:10px">
+        <div><label for="desc_combo">Desconto NOC + SOC juntos</label><div class="fx"><input id="desc_combo" type="number" min="0" max="100" step="1"><u>%</u></div></div>
+        <div><label for="desc_vend">Desconto máximo do vendedor</label><div class="fx"><input id="desc_vend" type="number" min="0" max="100" step="1"><u>%</u></div></div>
       </div>
     </div>
   </div>
+  <h3>Horas de especialista por mês</h3>
+  <div class="cols">
+    <div><label for="hora_esp">Hora comercial</label><div class="fx"><u>R$</u><input id="hora_esp" type="number" min="0" step="1"><u>/h</u></div></div>
+    <div><label for="hora_emerg">Hora 24x7</label><div class="fx"><u>R$</u><input id="hora_emerg" type="number" min="0" step="1"><u>/h</u></div></div>
+  </div>
+  <table class="pt" style="margin-top:8px"><thead><tr><th>Horas por mês</th><th>NOC</th><th>SOC</th></tr></thead><tbody>
+    <tr><td>Horas comerciais</td><td><input id="hesp_n" type="number" min="0" step="1" value="0"></td><td><input id="hesp_s" type="number" min="0" step="1" value="0"></td></tr>
+    <tr><td>Horas 24x7</td><td><input id="hemg_n" type="number" min="0" step="1" value="0"></td><td><input id="hemg_s" type="number" min="0" step="1" value="0"></td></tr>
+  </tbody></table>
 </div>
 
 <!-- ============ MARGENS ============ -->
 <div class="card">
-  <h2>Margens, impostos e setup</h2>
+  <h2>Impostos, custo de setup e margem</h2>
+  <p class="sub">O preço vem da tabela. Estes campos só entram no custo para calcular a margem.</p>
   <div class="cols">
-    <div><label for="mk1">Markup sobre o custo da infra</label><div class="fx"><input id="mk1" type="number" min="0" step="1"><u>%</u></div></div>
-    <div><label for="mk2">Markup sobre o custo do time</label><div class="fx"><input id="mk2" type="number" min="0" step="1"><u>%</u></div></div>
-    <div><label for="ms">Markup sobre o custo do setup</label><div class="fx"><input id="ms" type="number" min="0" step="1"><u>%</u></div></div>
     <div><label for="tx">Impostos sobre o preço final</label><div class="fx"><input id="tx" type="number" min="0" max="95" step="0.5"><u>%</u></div></div>
     <div><label for="hn">Horas de setup base do NOC</label><div class="fx"><input id="hn" type="number" min="0" step="1"><u>horas</u></div></div>
     <div><label for="hs">Horas de setup base do SOC</label><div class="fx"><input id="hs" type="number" min="0" step="1"><u>horas</u></div></div>
@@ -314,24 +349,36 @@ tr.neg td{color:var(--desc)}
 <!-- ============ PAINEIS ============ -->
 <div class="cols" style="margin-bottom:12px">
   <div class="card" id="opN"><div class="acc" style="background:var(--noc)"></div>
-    <h2>Operação NOC (Zabbix)</h2><div id="dmN" style="margin-bottom:8px"></div>
-    <table><thead><tr><th>em R$</th><th>Custo</th><th>Markup</th><th>Impostos</th><th>Preço</th></tr></thead><tbody>
-      <tr><td>Infraestrutura (mês)</td><td id="Nic"></td><td id="Nik"></td><td id="Nix"></td><td id="Nip"></td></tr>
-      <tr><td>Time (mês)</td><td id="Ntc"></td><td id="Ntk"></td><td id="Ntx"></td><td id="Ntp"></td></tr>
-      <tr><td>Subtotal (mês)</td><td id="Nsc"></td><td id="Nsk"></td><td id="Nsx"></td><td id="Nsp"></td></tr>
-      <tr class="neg"><td>Desconto por volume</td><td colspan="3" id="Ndl" style="text-align:right"></td><td id="Ndp"></td></tr>
-      <tr class="tot"><td>Mensalidade (mês)</td><td id="Nmc"></td><td></td><td></td><td id="Nmp"></td></tr>
-      <tr><td>Setup (uma vez)</td><td id="Nuc"></td><td id="Nuk"></td><td id="Nux"></td><td id="Nup"></td></tr>
+    <h2>Operação NOC (Zabbix)</h2>
+    <div id="dmN" style="margin-bottom:8px"></div>
+    <table><thead><tr><th>em R$ por mês</th><th class="n">Custo</th><th class="n">Preço</th></tr></thead><tbody>
+      <tr><td>Infraestrutura</td><td class="n" id="Nic"></td><td></td></tr>
+      <tr><td>Time</td><td class="n" id="Ntc"></td><td></td></tr>
+      <tr class="tot"><td>Custo mensal</td><td class="n" id="Nmc"></td><td></td></tr>
+      <tr><td>Tabela: ativos × preço do tier</td><td></td><td class="n" id="Npt"></td></tr>
+      <tr class="neg"><td>Desconto por volume (<span id="Nvf"></span> médio)</td><td></td><td class="n" id="Npv"></td></tr>
+      <tr><td>Horas de especialista</td><td></td><td class="n" id="Nph"></td></tr>
+      <tr><td>Ajuste para a mensalidade mínima</td><td></td><td class="n" id="Npm"></td></tr>
+      <tr class="neg"><td>Desconto por prazo</td><td></td><td class="n" id="Npz"></td></tr>
+      <tr class="neg"><td>Desconto NOC + SOC juntos</td><td></td><td class="n" id="Npc"></td></tr>
+      <tr class="tot"><td>Mensalidade (mês)</td><td></td><td class="n" id="Nmp"></td></tr>
+      <tr><td>Setup, uma vez <span id="Nsf"></span></td><td class="n" id="Nuc"></td><td class="n" id="Nup"></td></tr>
     </tbody></table></div>
   <div class="card" id="opS"><div class="acc" style="background:var(--soc)"></div>
-    <h2>Operação SOC (Wazuh)</h2><div id="dmS" style="margin-bottom:8px"></div>
-    <table><thead><tr><th>em R$</th><th>Custo</th><th>Markup</th><th>Impostos</th><th>Preço</th></tr></thead><tbody>
-      <tr><td>Infraestrutura (mês)</td><td id="Sic"></td><td id="Sik"></td><td id="Six"></td><td id="Sip"></td></tr>
-      <tr><td>Time (mês)</td><td id="Stc"></td><td id="Stk"></td><td id="Stx"></td><td id="Stp"></td></tr>
-      <tr><td>Subtotal (mês)</td><td id="Ssc"></td><td id="Ssk"></td><td id="Ssx"></td><td id="Ssp"></td></tr>
-      <tr class="neg"><td>Desconto por volume</td><td colspan="3" id="Sdl" style="text-align:right"></td><td id="Sdp"></td></tr>
-      <tr class="tot"><td>Mensalidade (mês)</td><td id="Smc"></td><td></td><td></td><td id="Smp"></td></tr>
-      <tr><td>Setup (uma vez)</td><td id="Suc"></td><td id="Suk"></td><td id="Sux"></td><td id="Sup"></td></tr>
+    <h2>Operação SOC (Wazuh)</h2>
+    <div id="dmS" style="margin-bottom:8px"></div>
+    <table><thead><tr><th>em R$ por mês</th><th class="n">Custo</th><th class="n">Preço</th></tr></thead><tbody>
+      <tr><td>Infraestrutura</td><td class="n" id="Sic"></td><td></td></tr>
+      <tr><td>Time</td><td class="n" id="Stc"></td><td></td></tr>
+      <tr class="tot"><td>Custo mensal</td><td class="n" id="Smc"></td><td></td></tr>
+      <tr><td>Tabela: ativos × preço do tier</td><td></td><td class="n" id="Spt"></td></tr>
+      <tr class="neg"><td>Desconto por volume (<span id="Svf"></span> médio)</td><td></td><td class="n" id="Spv"></td></tr>
+      <tr><td>Horas de especialista</td><td></td><td class="n" id="Sph"></td></tr>
+      <tr><td>Ajuste para a mensalidade mínima</td><td></td><td class="n" id="Spm"></td></tr>
+      <tr class="neg"><td>Desconto por prazo</td><td></td><td class="n" id="Spz"></td></tr>
+      <tr class="neg"><td>Desconto NOC + SOC juntos</td><td></td><td class="n" id="Spc"></td></tr>
+      <tr class="tot"><td>Mensalidade (mês)</td><td></td><td class="n" id="Smp"></td></tr>
+      <tr><td>Setup, uma vez <span id="Ssf"></span></td><td class="n" id="Suc"></td><td class="n" id="Sup"></td></tr>
     </tbody></table></div>
 </div>
 
@@ -343,6 +390,7 @@ tr.neg td{color:var(--desc)}
   <div class="kpi"><span>Valor total do contrato</span><b id="t_tcv"></b></div>
   <div class="kpi"><span>Margem sobre a receita líquida</span><b id="t_mg"></b></div>
 </div>
+<p id="piso" class="muted" style="margin:8px 0 0"></p>
 
 <div class="card">
   <h2>Para onde vai a mensalidade</h2>
@@ -383,23 +431,33 @@ tr.neg td{color:var(--desc)}
 
 <script>
 let T=[], W=[], ZT=[], CT=[];
+const NIVEIS=['Simples','Médio','Complexo'];
+const CLASSES=['Servidor, VM ou nuvem','Equipamento de rede','Não conta no preço'];
+const TIER_NOC=['Core Observability','Proactive Operations','Site Reliability & Ops'];
+const TIER_SOC=['Basic Autonomous','Flex Managed','Expert Strategy'];
 function montarTabelas(){
   el('inv').innerHTML=
-  '<label>Grupo</label><label style="text-align:right">Qtd</label><label>Complexidade</label>'+
+  '<label>Grupo</label><label style="text-align:right">Qtd</label><label>Complexidade</label><label>Classe no preço</label>'+
   T.map((t,i)=>'<div><div>'+esc(t[0])+'</div>'+(t[1]?'<div class="muted">'+esc(t[1])+'</div>':'')+'</div>'+
   '<input type="number" min="0" step="1" id="q'+i+'" value="'+t[2]+'">'+
-  '<select id="l'+i+'"><option value="0"'+(t[3]==0?' selected':'')+'>Simples</option>'+
-  '<option value="1"'+(t[3]==1?' selected':'')+'>Médio</option>'+
-  '<option value="2"'+(t[3]==2?' selected':'')+'>Complexo</option></select>').join('');
+  '<select id="l'+i+'">'+NIVEIS.map((n,k)=>'<option value="'+k+'"'+(t[3]==k?' selected':'')+'>'+n+'</option>').join('')+'</select>'+
+  '<select id="cl'+i+'">'+CLASSES.map((n,k)=>'<option value="'+k+'"'+(t[4]==k?' selected':'')+'>'+n+'</option>').join('')+'</select>').join('');
   el('wz').innerHTML=
   '<label>Tipo de endpoint</label><label style="text-align:right">Agentes</label><label style="text-align:right">Achados/s</label><label style="text-align:right">GB / 90 dias</label>'+
   W.map((w,i)=>'<div>'+esc(w[0])+'</div><input type="number" min="0" step="1" id="wa'+i+'" value="'+w[1]+'">'+
   '<input type="number" min="0" step="0.05" id="wf'+i+'" value="'+w[2]+'">'+
   '<input type="number" min="0" step="0.1" id="wg'+i+'" value="'+w[3]+'">').join('');
 }
+function selTier(id,nomes){
+  el(id).innerHTML=nomes.map((n,k)=>'<option value="'+(k+1)+'">Tier '+(k+1)+' · '+n+'</option>').join('');
+  el(id).value='2';
+}
 const PKEYS=['lv0','lv1','lv2','iv','hdz','tdy','bkp','hprox','epa','wret','evb','cmp','pool','occ','split','cn','cs',
-'ch','mk1','mk2','ms','tx','hn','hs','mo','margemin','fxr','dnl1','dnl2','dnp1','dnp2','dnp3','dsl1','dsl2','dsp1','dsp2','dsp3',
-'oci_cpu','oci_ram','oci_blk','oci_arc'];
+'ch','hn','hs','mo','margemin','fxr','tx','oci_cpu','oci_ram','oci_blk','oci_arc',
+'pn_srv_1','pn_srv_2','pn_srv_3','pn_eq_1','pn_eq_2','pn_eq_3','pn_min_1','pn_min_2','pn_min_3',
+'ps_est_1','ps_est_2','ps_est_3','ps_srv_1','ps_srv_2','ps_srv_3','ps_log_1','ps_log_2','ps_log_3','ps_min_1','ps_min_2','ps_min_3',
+'vol_lim_1','vol_lim_2','vol_lim_3','vol_lim_4','vol_desc_1','vol_desc_2','vol_desc_3','vol_desc_4',
+'prz_12','prz_24','prz_36','setup_12','setup_24','setup_36','desc_combo','desc_vend','hora_esp','hora_emerg'];
 let PAR={};
 
 const el=id=>document.getElementById(id);
@@ -419,11 +477,30 @@ let svc='both';
 [['bN','noc'],['bB','both'],['bS','soc']].forEach(([id,v])=>el(id).addEventListener('click',()=>{
   svc=v;['bN','bB','bS'].forEach(x=>el(x).classList.toggle('on',x===id));calc()}));
 
-function faixa(v,l1,l2,p1,p2,p3){return v<=l1?[p1,'até '+int(l1)]:v<=l2?[p2,int(l1)+' a '+int(l2)]:[p3,'acima de '+int(l2)]}
-function bands(box,v,l1,l2,p1,p2,p3,un){
-  const rows=[['até '+int(l1)+' '+un,p1,v<=l1],[int(l1+1)+' a '+int(l2)+' '+un,p2,v>l1&&v<=l2],['acima de '+int(l2)+' '+un,p3,v>l2]];
-  el(box).innerHTML=rows.map(r=>'<div class="band'+(r[2]?' act':'')+'"><span>'+r[0]+'</span><span>'+pc(r[1])+' de desconto</span></div>').join('');
+// Faixas de volume da planilha: o desconto medio do servico e a soma, faixa a faixa,
+// dos ativos acima de cada limite vezes o aumento do desconto daquela faixa, dividida pelo total de ativos.
+function volFator(n){
+  if(n<=0)return 0;
+  let s=0, prev=0;
+  for(let k=1;k<=4;k++){
+    const desc=g('vol_desc_'+k), inc=(desc-prev)/100; prev=desc;
+    s+=Math.max(0,n-g('vol_lim_'+k))*inc;
+  }
+  return s/n;
 }
+function bandsVol(box,n,un){
+  const L=[0,g('vol_lim_1'),g('vol_lim_2'),g('vol_lim_3'),g('vol_lim_4')];
+  const D=[0,g('vol_desc_1'),g('vol_desc_2'),g('vol_desc_3'),g('vol_desc_4')];
+  const rows=[['até '+int(L[1])+' '+un,D[0],n<=L[1]]];
+  for(let k=1;k<=4;k++){
+    const hi=k<4?L[k+1]:null, lo=L[k];
+    const lab=hi===null?'acima de '+int(lo)+' '+un:int(lo+1)+' a '+int(hi)+' '+un;
+    rows.push([lab,D[k],n>lo&&(hi===null||n<=hi)]);
+  }
+  el(box).innerHTML=rows.map(r=>'<div class="band'+(r[2]?' act':'')+'"><span>'+r[0]+'</span><span>'+pc(r[1])+' de desconto na faixa</span></div>').join('');
+}
+// Prazo e setup: a planilha tem 12, 24 e 36 meses. Prazo entre faixas usa a faixa inferior.
+function faixaPrazo(base){const m=g('mo');return base+(m>=36?'36':m>=24?'24':'12')}
 function cap(ids,msg,share){
   const used=g('occ'),free=100-used,s2=Math.min(share,free),over=Math.max(0,share-free);
   el(ids[0]).style.width=used+'%';el(ids[1]).style.width=s2+'%';el(ids[2]).style.width=Math.min(over,100-used-s2)+'%';
@@ -433,17 +510,32 @@ function cap(ids,msg,share){
 }
 const line=(l,v)=>'<div class="row"><span>'+l+'</span><b>'+v+'</b></div>';
 
+// Preco de um servico: tabela por ativo, desconto por volume, piso de mensalidade e horas.
+function servico(tab,n,minimo,horas){
+  const vol=tab*volFator(n), cheio=tab-vol, minAj=Math.max(0,minimo-cheio);
+  return {tab,vol,minAj,horas,base:cheio+minAj+horas,n};
+}
+// Desconto por prazo, depois desconto combo (so quando NOC e SOC estao juntos). Setup = fator x mensalidade.
+function aplicaPrazo(s,comboPct){
+  const desc=s.base*g(faixaPrazo('prz_'))/100, aposPz=s.base-desc;
+  const cb=aposPz*comboPct/100, mensal=aposPz-cb;
+  return {...s,prazoV:desc,comboV:cb,mensal,setup:mensal*g(faixaPrazo('setup_'))};
+}
+
 let LAST={};
 function calc(){
   if(!ZT.length||!CT.length||!T.length)return;
   const nOn=svc!=='soc', sOn=svc!=='noc';
-  ['secN','opN','uN','dimN','kw'].forEach(i=>el(i).style.display=nOn?'':'none');
-  ['secS','opS','uS','dimS','jw'].forEach(i=>el(i).style.display=sOn?'':'none');
+  ['secN','opN','uN','dimN','kw','cardN'].forEach(i=>el(i)&&(el(i).style.display=nOn?'':'none'));
+  ['secS','opS','uS','dimS','jw','cardS'].forEach(i=>el(i)&&(el(i).style.display=sOn?'':'none'));
 
+  // ----- NOC: inventario, metricas e volume de cobranca -----
   const lv=[g('lv0'),g('lv1'),g('lv2')], iv=Math.max(1,g('iv'));
-  let hosts=0, metrics=0, det=[];
-  T.forEach((t,i)=>{const q=g('q'+i), n=parseInt(el('l'+i).value);hosts+=q;metrics+=q*lv[n];
-    if(q>0)det.push({grupo:t[0],qtd:q,nivel:['Simples','Médio','Complexo'][n]})});
+  let hosts=0, metrics=0, nSrv=0, nEq=0, det=[];
+  T.forEach((t,i)=>{const q=g('q'+i), n=parseInt(el('l'+i).value), c=parseInt(el('cl'+i).value);
+    hosts+=q; metrics+=q*lv[n];
+    if(c===0)nSrv+=q; else if(c===1)nEq+=q;
+    if(q>0)det.push({grupo:t[0],qtd:q,nivel:NIVEIS[n],classe:CLASSES[c]})});
   const nvps=metrics/iv;
 
   const zt=ZT.find(t=>metrics<=t[0])||ZT[ZT.length-1];
@@ -454,6 +546,7 @@ function calc(){
   const loc=g('loc'), hProx=loc*g('hprox');
   el('proxOut').value=int(loc)+' proxy(ies) · R$ 0,00 de infraestrutura';
 
+  // ----- SOC: agentes Wazuh por tipo (ordem: servidores, estacoes, equipamentos de rede) -----
   let ag=0, fps=0, g90=0, cats=0, wdet=[];
   W.forEach((w,i)=>{const a=g('wa'+i);ag+=a;fps+=a*g('wf'+i);g90+=a*g('wg'+i);
     if(a>0){cats++;wdet.push({tipo:w[0],agentes:a})}});
@@ -463,6 +556,7 @@ function calc(){
   const arGB=arm?epsC*pv('dias_por_mes')*86400*g('evb')*(g('cmp')/100)/1e9*arm:0;
   const wc=[wCpu*oc, wRam*orm, wDisk*obl, arGB*oar], sInf=wc[0]+wc[1]+wc[2]+wc[3];
 
+  // ----- Time: custo por NVPS e EPS (so para margem) -----
   const pool=g('pool'), spN=g('split'), spS=100-spN, occ=g('occ')/100;
   el('splitS').value=+(+spS).toFixed(1);
   const capN=g('cn')/occ, capS=g('cs')/occ;
@@ -475,30 +569,44 @@ function calc(){
   set('rn_k',d1(capN)+' NVPS');set('rs_k',int(capS)+' EPS');
   set('rn_u',brl4(cNv)+' / NVPS');set('rs_u',brl4(cEp)+' / EPS');
 
-  const txp=Math.min(95,g('tx')), tx=1-txp/100, mo=g('mo');
-  const mk1=1+g('mk1')/100, mk2=1+g('mk2')/100, ms=1+g('ms')/100;
-  const dN=faixa(nvps,g('dnl1'),g('dnl2'),g('dnp1'),g('dnp2'),g('dnp3'));
-  const dS=faixa(epsC,g('dsl1'),g('dsl2'),g('dsp1'),g('dsp2'),g('dsp3'));
-  bands('bandN',nvps,g('dnl1'),g('dnl2'),g('dnp1'),g('dnp2'),g('dnp3'),'NVPS');
-  bands('bandS',epsC,g('dsl1'),g('dsl2'),g('dsp1'),g('dsp2'),g('dsp3'),'EPS');
+  // ----- Preco pela tabela da planilha -----
+  const tn=parseInt(el('tn').value)||2, ts=parseInt(el('ts').value)||2;
+  const nN=nSrv+nEq, nS=ag;
+  const tabN=nSrv*g('pn_srv_'+tn)+nEq*g('pn_eq_'+tn);
+  const tabS=g('wa0')*g('ps_srv_'+ts)+g('wa1')*g('ps_est_'+ts)+g('wa2')*g('ps_log_'+ts);
+  const horasN=g('hesp_n')*g('hora_esp')+g('hemg_n')*g('hora_emerg');
+  const horasS=g('hesp_s')*g('hora_esp')+g('hemg_s')*g('hora_emerg');
+  const sN=servico(tabN,nN,g('pn_min_'+tn),horasN), sS=servico(tabS,nS,g('ps_min_'+ts),horasS);
+  const combo=(nOn&&sOn)?g('desc_combo'):0;
+  const FN=nOn?aplicaPrazo(sN,combo):null, FS=sOn?aplicaPrazo(sS,combo):null;
+  const mN=FN?FN.mensal:0, mS=FS?FS.mensal:0, P1=mN+mS;
+  const su=(FN?FN.setup:0)+(FS?FS.setup:0), mo=g('mo'), tcv=P1*mo+su;
 
-  function op(p,on,inf,tm,setupH,desc){
-    const i=on?inf:0, t=on?tm:0, su=on?setupH*g('ch'):0;
-    const ip=i*mk1/tx, tp=t*mk2/tx, sp=su*ms/tx;
-    const sub=ip+tp, dv=sub*desc/100, mp=sub-dv;
-    const r={i:[i,i*(mk1-1),ip-i*mk1,ip],t:[t,t*(mk2-1),tp-t*mk2,tp],
-             s:[su,su*(ms-1),sp-su*ms,sp],sub:[i+t,0,0,sub],d:dv,m:[i+t,0,0,mp]};
-    [['i','i'],['t','t'],['s','u'],['sub','s']].forEach(([k,c])=>
-      ['c','k','x','p'].forEach((col,j)=>set(p+c+col,brl(r[k][j]))));
-    set(p+'dp','− '+brl(dv));set(p+'dl',pc(desc)+' sobre o subtotal');
-    set(p+'mc',brl(i+t));set(p+'mp',brl(mp));
-    return r;
+  bandsVol('bandN',nN,'ativos');
+  bandsVol('bandS',nS,'agentes');
+
+  // ----- Custos (so para a margem) -----
+  const txp=Math.min(95,g('tx')), tx=1-txp/100;
+  const cN=nOn?nInf+nOp:0, cS=sOn?sInf+sOp:0, custoMes=cN+cS;
+  const suCN=nOn?(g('hn')+hProx)*g('ch'):0, suCS=sOn?g('hs')*g('ch'):0;
+  const cost=custoMes*mo+suCN+suCS;
+  const net=tcv*tx, lu=net-cost, marg=net?lu/net*100:0;
+
+  function painel(p,on,F,s,inf,tim,suc){
+    const off='—';
+    if(!on){['ic','tc','mc','pt','pv','vf','ph','pm','pz','pc','mp','uc','up','sf'].forEach(k=>set(p+k,''));return}
+    set(p+'ic',brl(inf));set(p+'tc',brl(tim));set(p+'mc',brl(inf+tim));
+    set(p+'pt',brl(s.tab));set(p+'pv','− '+brl(s.vol));set(p+'vf',pc(volFator(s.n)*100));
+    set(p+'ph',brl(s.horas));set(p+'pm',brl(s.minAj));
+    set(p+'pz','− '+brl(F.prazoV));set(p+'pc','− '+brl(F.comboV));
+    set(p+'mp',brl(F.mensal));set(p+'uc',brl(suc));set(p+'up',brl(F.setup));
+    const fz=g(faixaPrazo('setup_'));
+    set(p+'sf',fz?'('+fm(fz,1)+' × mensalidade)':'(sem setup neste prazo)');
   }
-  const N=op('N',nOn,nInf,nOp,g('hn')+hProx,dN[0]);
-  const S=op('S',sOn,sInf,sOp,g('hs'),dS[0]);
+  painel('N',nOn,FN,sN,nInf,nOp,suCN);
+  painel('S',sOn,FS,sS,sInf,sOp,suCS);
 
-  const mg=g('mk2')/(100+g('mk2'))*100;
-  set('mkmsg','Markup não é margem: '+pc(g('mk2'))+' de markup sobre o custo equivale a '+pc(mg)+' de margem bruta antes dos impostos.');
+  set('mkmsg','');
   set('ociMsg','Preços OCI aplicados: OCPU '+brl(oc)+' por mês · memória '+brl(orm)+' por GB · disco em bloco '+brl4(obl)+' por GB · archive '+brl4(oar)+' por GB.');
 
   set('z_m',int(metrics));
@@ -523,45 +631,47 @@ function calc(){
   const ct=CT.find(t=>nvps<=t[0]), fxv=g('fxr');
   el('dmN').innerHTML=line('Dispositivos',int(hosts))+line('Localidades e proxies',int(loc))+
     line('Métricas monitoradas',int(metrics))+line('NVPS do cliente',d2(nvps))+
+    line('Ativos cobrados (servidores e equipamentos)',int(nN))+
     line('Tabela do Zabbix Cloud',ct?ct[1]+', '+brl(ct[2]*fxv)+' / mês':'sob consulta');
   let bm='fora da faixa medida, de 100 a 1.000 agentes';
   if(ag>=100&&ag<=1000){let u=609+(ag-100)*(1763-609)/900;if(arm>12)u+=(arm-12)/12*0.065*ag;bm=brl(u*fxv)+' / mês'}
   el('dmS').innerHTML=line('Agentes ativos',int(ag))+line('EPS do cliente',int(epsC))+
     line('Dados no indexer',gbf(wData))+line('Tabela do Wazuh Cloud',bm);
 
-  const P1=N.m[3]+S.m[3], su=N.s[3]+S.s[3], tcv=P1*mo+su;
-  const net=tcv*tx, cost=(N.m[0]+S.m[0])*mo+N.s[0]+S.s[0], lu=net-cost;
-  const marg=net?lu/net*100:0;
+  // ----- Totais -----
   set('t_pr',brl(P1));set('t_su',brl(su));set('t_tcv',brl(tcv));set('t_mg',pc(marg));
   el('t_mg').style.color=marg<g('margemin')?'var(--danger)':'';
+  set('piso',P1?'Piso de negociação: '+brl(P1*(1-g('desc_vend')/100))+' por mês, com o desconto máximo do vendedor de '+pc(g('desc_vend'))+'.':'');
 
-  const infC=N.i[0]+S.i[0], timC=N.t[0]+S.t[0], mkv=N.i[1]+N.t[1]+S.i[1]+S.t[1], impv=N.i[2]+N.t[2]+S.i[2]+S.t[2];
-  const dv=N.d+S.d, parts=[infC,timC,mkv-dv,impv];
-  const names=['Custo de infra','Custo do time','Markup menos desconto','Impostos'];
-  const cc=['var(--infra)','var(--noc)','var(--soc)','var(--imp)'];
+  const infC=(nOn?nInf:0)+(sOn?sInf:0), timC=(nOn?nOp:0)+(sOn?sOp:0);
+  const imp=P1*txp/100, sobra=P1-imp-custoMes;
+  const parts=[infC,timC,imp,sobra];
+  const names=['Custo de infra','Custo do time','Impostos','Sobra mensal, antes do setup'];
+  const cc=['var(--infra)','var(--noc)','var(--soc)','var(--desc)'];
   parts.forEach((v,i)=>{el('c'+(i+1)).style.width=(P1?Math.max(0,v)/P1*100:0)+'%'});
-  el('leg').innerHTML=parts.map((v,i)=>'<span><i style="background:'+cc[i]+'"></i>'+names[i]+' '+brl(v)+'</span>').join('')+
-    (dv>0?'<span style="color:var(--desc)">Desconto por volume − '+brl(dv)+'</span>':'');
-  el('tmsg').innerHTML=(infC+timC)?'<b>O time é '+pc(timC/(infC+timC)*100)+' do custo mensal e '+
-    pc((N.t[3]+S.t[3])/P1*100)+' do preço mensal.</b> Baixar o preço é, na prática, baixar a hora do time.':'';
+  el('leg').innerHTML=parts.map((v,i)=>'<span><i style="background:'+cc[i]+'"></i>'+names[i]+' '+brl(v)+'</span>').join('');
+  el('tmsg').innerHTML=custoMes?'<b>O time é '+pc(timC/custoMes*100)+' do custo mensal e '+
+    pc(timC/(P1||1)*100)+' do preço mensal.</b> Baixar o preço é, na prática, baixar a hora do time.':'';
   if(marg<g('margemin'))el('tmsg').innerHTML+=' <span style="color:var(--danger)">A margem está abaixo do mínimo de '+pc(g('margemin'))+'.</span>';
 
   cap(['k1','k2','k3'],'kn',capN?nvps/capN*100:0);
   cap(['j1','j2','j3'],'jn',capS?epsC/capS*100:0);
 
   LAST={entrada:{servico:svc,cliente:el('cliente').value,meses:mo,localidades:loc,dispositivos:det,
-    agentes:wdet,archive_meses:arm,nos_indexer:g('rep')},
+    agentes:wdet,archive_meses:arm,nos_indexer:g('rep'),tier_noc:tn,tier_soc:ts,
+    horas:{noc_especialista:g('hesp_n'),noc_24x7:g('hemg_n'),soc_especialista:g('hesp_s'),soc_24x7:g('hemg_s')}},
     // Serviço não contratado vai como null: a proposta mostra "—" em vez de custo ou preço zerado.
     resultado:{dispositivos:hosts,metricas:metrics,nvps:+nvps.toFixed(2),eps:+epsC.toFixed(1),
-      faixa_zabbix:zt[1],
+      faixa_zabbix:zt[1],tier_noc:tn,tier_soc:ts,
       infra_noc:nOn?+nInf.toFixed(2):null,infra_soc:sOn?+sInf.toFixed(2):null,
       time_noc:nOn?+nOp.toFixed(2):null,time_soc:sOn?+sOp.toFixed(2):null,
       custo_por_nvps:+cNv.toFixed(4),custo_por_eps:+cEp.toFixed(4),
-      desconto_noc:dN[0],desconto_soc:dS[0],mensalidade:+P1.toFixed(2),setup:+su.toFixed(2),
+      desconto_noc:+(volFator(nN)*100).toFixed(2),desconto_soc:+(volFator(nS)*100).toFixed(2),
+      mensalidade:+P1.toFixed(2),setup:+su.toFixed(2),
       tcv:+tcv.toFixed(2),margem:+marg.toFixed(2),margem_minima:g('margemin'),meses:mo,
-      mensal_noc:nOn?+N.m[3].toFixed(2):null,mensal_soc:sOn?+S.m[3].toFixed(2):null,
-      setup_noc:nOn?+N.s[3].toFixed(2):null,setup_soc:sOn?+S.s[3].toFixed(2):null,
-      desc_noc_brl:nOn?+N.d.toFixed(2):null,desc_soc_brl:sOn?+S.d.toFixed(2):null}};
+      mensal_noc:FN?+FN.mensal.toFixed(2):null,mensal_soc:FS?+FS.mensal.toFixed(2):null,
+      setup_noc:FN?+FN.setup.toFixed(2):null,setup_soc:FS?+FS.setup.toFixed(2):null,
+      desc_noc_brl:FN?+FN.vol.toFixed(2):null,desc_soc_brl:FS?+FS.vol.toFixed(2):null}};
 }
 
 document.addEventListener('input',e=>{if(e.target.matches('input,select'))calc()});
@@ -573,6 +683,7 @@ async function load(){
     if(!rt.ok)throw new Error(tj.erro||'Falha ao carregar as tabelas');
     const tab={};tj.forEach(t=>tab[t.chave]=t.dados);
     T=tab.inventario||[];W=tab.wazuh_endpoints||[];ZT=tab.zabbix_hw||[];CT=tab.zabbix_cloud||[];montarTabelas();
+    selTier('tn',TIER_NOC);selTier('ts',TIER_SOC);
     const r=await fetch('/api/parametros');const j=await r.json();
     if(!r.ok)throw new Error(j.erro||'Falha ao carregar');
     j.forEach(p=>{PAR[p.chave]=p;const e=el(p.chave);if(e)e.value=p.valor});
@@ -602,6 +713,7 @@ const fmtData=s=>(s?new Date(s):new Date()).toLocaleDateString('pt-BR');
 const vv=(x,f)=>(x==null||isNaN(x))?'—':(f?f(x):brl(x));
 const somaOp=(a,b)=>(a==null&&b==null)?null:(a||0)+(b||0);
 const numPt=(x,c)=>x==null?'—':Number(x).toLocaleString('pt-BR',{minimumFractionDigits:c,maximumFractionDigits:c});
+
 function folha(d,modo){
   const exec=modo==='exec', s=d.servico||'both';
   const temN=s!=='soc', temS=s!=='noc';

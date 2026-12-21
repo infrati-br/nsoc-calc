@@ -45,7 +45,7 @@ th{background:#f3f6f9}
   <li><a href="#soc">SOC: dimensionamento do Wazuh</a></li>
   <li><a href="#time">Custo do time e custo por unidade</a></li>
   <li><a href="#preco">Preço, setup e desconto</a></li>
-  <li><a href="#margem">Margem e markup</a></li>
+  <li><a href="#margem">Margem</a></li>
   <li><a href="#tabelas">Tabelas de referência</a></li>
   <li><a href="#limites">Limites do cálculo</a></li>
 </ol>
@@ -53,11 +53,11 @@ th{background:#f3f6f9}
 
 <h2 id="fluxo">1. Fluxo geral</h2>
 <ol>
-  <li>Você informa o inventário (quantidade e complexidade de cada grupo), os agentes do SOC, as localidades e o intervalo de coleta.</li>
-  <li>A calculadora converte isso em <b>volume</b>: NVPS para o NOC e EPS para o SOC.</li>
-  <li>O volume define o <b>tamanho da infraestrutura</b> (servidor Zabbix, indexer Wazuh, disco, backup e archive) e o <b>preço da infraestrutura na OCI</b>.</li>
-  <li>O volume também define quanto do <b>time</b> o cliente consome, a partir do custo mensal do time e da capacidade atual.</li>
-  <li>Somando infraestrutura e time, aplicam-se markup, impostos, desconto por volume e setup. O resultado é a mensalidade e o valor total do contrato.</li>
+  <li>Você informa o inventário: quantidade, complexidade e <b>classe no preço</b> de cada grupo (servidor, equipamento de rede ou não conta). Informa também os agentes do SOC, as localidades e o intervalo de coleta.</li>
+  <li>A calculadora converte isso em <b>volume</b>: NVPS e EPS para o custo, e ativos e agentes para o preço.</li>
+  <li>O volume define o <b>tamanho da infraestrutura</b> e o <b>preço da infraestrutura na OCI</b>. Esses custos e o custo do time servem para a <b>margem</b>, não para o preço.</li>
+  <li>O <b>preço</b> vem da tabela da planilha: ativos × preço do tier, menos o desconto por volume, com piso de mensalidade, horas, prazo e combo.</li>
+  <li>O <b>setup</b> é uma fração da mensalidade, conforme o prazo. O resultado é a mensalidade e o valor total do contrato.</li>
 </ol>
 
 <h2 id="volume">2. Volume: NVPS, EPS e capacidade</h2>
@@ -75,11 +75,9 @@ th{background:#f3f6f9}
 capacidade SOC (EPS)  = volume já atendido hoje, SOC (cs) ÷ ocupação do time</pre>
 <p>O volume já atendido hoje é o volume que o time atende agora. Fica nos parâmetros <code>cn</code> (NOC) e <code>cs</code> (SOC). A ocupação é o parâmetro <code>occ</code>, 85% por padrão.</p>
 <h3>Desconto por volume</h3>
-<p>O desconto é escolhido por faixa, conforme o volume do cliente. Cada operação tem a sua faixa:</p>
-<pre>se volume ≤ limite 1   → desconto 1
-se volume ≤ limite 2   → desconto 2
-se volume &gt; limite 2   → desconto 3</pre>
-<p>Limites e descontos são os parâmetros <code>dnl1</code>, <code>dnl2</code>, <code>dnp1</code>, <code>dnp2</code>, <code>dnp3</code> (NOC, em NVPS) e <code>dsl1</code>, <code>dsl2</code>, <code>dsp1</code>, <code>dsp2</code>, <code>dsp3</code> (SOC, em EPS). O desconto aparece como linha própria no painel e reduz o preço, não a margem sem aviso.</p>
+<p>O desconto conta <b>ativos</b>, não NVPS. Cada serviço usa a sua contagem: no NOC, servidores e equipamentos que contam no preço; no SOC, agentes. Cada faixa dá um desconto a mais sobre os ativos que passam do limite:</p>
+<pre>desconto médio = Σ (ativos acima do limite k × aumento da faixa k) ÷ total de ativos</pre>
+<p>Limites: <code>vol_lim_1</code> a <code>vol_lim_4</code> (100, 250, 500 e 1.000 ativos). Descontos acumulados: <code>vol_desc_1</code> a <code>vol_desc_4</code> (10%, 20%, 30% e 40%), ou seja, 10 pontos a mais em cada faixa. Exemplo: 466 ativos dão desconto médio de 12,49%.</p>
 
 <h2 id="noc">3. NOC: dimensionamento do Zabbix</h2>
 <h3>Faixa de servidor</h3>
@@ -137,37 +135,34 @@ custo do time do cliente, SOC = EPS do cliente × custo por EPS</pre>
 <p>Com isso, o custo de cada dispositivo é direto. Um dispositivo custa o seu NVPS multiplicado pelo custo por NVPS, e um agente custa o seu EPS multiplicado pelo custo por EPS.</p>
 <pre>custo por dispositivo = NVPS do dispositivo × custo por NVPS</pre>
 
-<h2 id="preco">6. Preço, setup e desconto</h2>
-<h3>Custo do setup</h3>
-<pre>setup (custo) = horas de setup × custo da hora de setup (ch)</pre>
-<p>As horas do setup do NOC incluem as horas dos proxies. Base do setup: <code>hn</code> (NOC) e <code>hs</code> (SOC).</p>
-<p><b>Atenção:</b> as horas são campos digitados na tela, em "Horas de setup base". A calculadora não tem seletor de tier: o nome "Tier 1, 2 ou 3" que aparece em propostas antigas é só um rótulo e não altera o preço nem o setup.</p>
-<h3>Preço da infraestrutura, do time e do setup</h3>
-<pre>preço infra = custo infra × (1 + markup infra) ÷ (1 − impostos)
-preço time  = custo time  × (1 + markup time)  ÷ (1 − impostos)
-preço setup = custo setup × (1 + markup setup) ÷ (1 − impostos)</pre>
-<p>Os markups são <code>mk1</code> (infra), <code>mk2</code> (time) e <code>ms</code> (setup). Impostos são <code>tx</code>, com limite de 95%.</p>
-<h3>Mensalidade e desconto por volume</h3>
-<pre>subtotal = preço infra + preço time
-desconto por volume = subtotal × desconto da faixa
-mensalidade = subtotal − desconto por volume</pre>
-<p>A faixa de desconto é escolhida pelo volume do próprio serviço: NVPS para o NOC e EPS para o SOC. O desconto vale sobre o subtotal inteiro do serviço, e não ativo a ativo. Por isso o preço médio por dispositivo muda quando o volume muda de faixa, mesmo sem alterar a quantidade.</p>
-<h3>Valor total do contrato</h3>
-<pre>mensalidade total = mensalidade NOC + mensalidade SOC
-setup total = setup NOC + setup SOC
-valor total do contrato = mensalidade total × meses do contrato + setup total</pre>
-<p>Prazo do contrato é o parâmetro <code>mo</code>, em meses. Ele define o valor total, mas <b>não há desconto por prazo</b> no cálculo atual: a mensalidade é a mesma em 12, 24 ou 36 meses.</p>
-<p>Um serviço não contratado (por exemplo, só NOC) aparece como "—" na proposta e não entra em nenhum total.</p>
+<h2 id="preco">6. Preço pela tabela da planilha</h2>
+<p>O preço segue a planilha Preco_base_NOC_SOC.xlsx. <b>Não há markup no preço.</b> O custo só entra na margem (seção 7).</p>
+<h3>Preço de tabela</h3>
+<pre>tabela NOC = servidores × preço do servidor no tier + equipamentos × preço do equipamento no tier
+tabela SOC = estações × preço da estação + servidores × preço do servidor + fontes de log × preço da fonte de log, no tier</pre>
+<p>Os preços por ativo ficam na seção "Tabela de preços por ativo" da tela (parâmetros <code>pn_*</code> para o NOC e <code>ps_*</code> para o SOC). O tier escolhido em cada serviço define a coluna usada.</p>
+<h3>Mensalidade</h3>
+<pre>base = MAX(tabela × (1 − desconto por volume), mínimo do tier) + horas de especialista
+após prazo  = base × (1 − desconto do prazo)
+mensalidade = após prazo × (1 − desconto combo)</pre>
+<p>Horas de especialista: horas comerciais × hora comercial (<code>hora_esp</code>, R$ 210) + horas 24x7 × hora 24x7 (<code>hora_emerg</code>, R$ 420). São informadas por serviço.</p>
+<p>Desconto do prazo: 0% em 12 meses, 5% em 24 e 10% em 36 (<code>prz_12</code>, <code>prz_24</code>, <code>prz_36</code>). O desconto combo (<code>desc_combo</code>, 5%) vale só quando NOC e SOC estão juntos.</p>
+<h3>Setup</h3>
+<pre>setup = mensalidade do serviço × fator do prazo</pre>
+<p>Fator: 1 em 12 meses, 0,5 em 24 e 0 em 36 (<code>setup_12</code>, <code>setup_24</code>, <code>setup_36</code>). O setup é pago uma vez.</p>
+<h3>Valor total e piso de negociação</h3>
+<pre>valor total = mensalidade total × meses + setup total
+piso de negociação = mensalidade total × (1 − desconto máximo do vendedor)</pre>
+<p>O desconto máximo do vendedor é <code>desc_vend</code>, 5%. Um serviço não contratado aparece como "—" e não entra em nenhum total.</p>
 
-<h2 id="margem">7. Margem e markup</h2>
-<p>Markup e margem são coisas diferentes, e a diferença precisa ficar clara para o vendedor:</p>
-<pre>margem = markup ÷ (100 + markup)
-exemplo: markup de 40% = 40 ÷ 140 = 28,6% de margem</pre>
-<pre>receita líquida = valor total do contrato × (1 − impostos)
-custo total     = custo mensal (infra + time) × meses + custo do setup
+<h2 id="margem">7. Margem</h2>
+<p>A margem não sai de markup. O preço vem da tabela, e o custo entra só para dizer se a proposta se sustenta.</p>
+<pre>custo mensal    = custo da infraestrutura OCI + custo do time (seção 5)
+receita líquida = valor total do contrato × (1 − impostos)
+custo total     = custo mensal × meses + custo do setup
 margem          = (receita líquida − custo total) ÷ receita líquida</pre>
-<p>A margem é calculada sobre a receita líquida, depois dos impostos. Se ficar abaixo do mínimo (<code>margemin</code>), o painel mostra em vermelho e a versão interna da proposta traz um aviso de que é preciso aprovação da diretoria. O aviso não bloqueia a geração do PDF.</p>
-<p>A margem final é diferente do markup. Com markup de 40% sobre infraestrutura e time, a margem final fica abaixo dos 28,6% do exemplo acima, porque entram o imposto sobre o preço, o desconto por volume e o custo do time proporcional ao volume.</p>
+<p>Se a margem ficar abaixo do mínimo (<code>margemin</code>), o painel mostra em vermelho e a versão interna da proposta traz um aviso de aprovação da diretoria. O aviso não bloqueia o PDF.</p>
+<p><b>Atenção:</b> com o rateio atual do time, a tabela da planilha pode não cobrir o custo do time em volumes altos. Confira a margem em cada proposta antes de enviar.</p>
 
 <h2 id="tabelas">8. Tabelas de referência</h2>
 <h3>Zabbix Cloud (faixas de mercado)</h3>
@@ -177,7 +172,7 @@ margem          = (receita líquida − custo total) ÷ receita líquida</pre>
 <h3>Wazuh: tipos de endpoint</h3>
 <p>Agentes padrão por tipo, achados por segundo e GB por 90 dias. Tabela <code>wazuh_endpoints</code>.</p>
 <h3>Inventário NOC</h3>
-<p>Grupos de dispositivos, quantidades padrão e complexidade. Tabela <code>inventario</code>.</p>
+<p>Grupos de dispositivos, quantidades padrão, complexidade e classe no preço: 0 servidor ou VM, 1 equipamento de rede, 2 não conta. Tabela <code>inventario</code>.</p>
 <h3>Preços OCI</h3>
 <p>Preços de lista do Brasil, em reais, pay-as-you-go: OCPU, RAM, disco em bloco e archive. Ficam em <code>oci_cpu</code>, <code>oci_ram</code>, <code>oci_blk</code> e <code>oci_arc</code>. Confira sempre no site da OCI antes de usar.</p>
 
@@ -187,6 +182,10 @@ margem          = (receita líquida − custo total) ÷ receita líquida</pre>
 <ul>
   <li>Em cluster de 2 nós do indexer, a CPU e a RAM ainda são as de um nó. Só o disco é multiplicado pela réplica.</li>
   <li>Os preços OCI são de lista, e a data de referência deve ser conferida no site da OCI.</li>
+  <li>Os pontos de decisão da regra de preço estão em aberto: Wi-Fi (access points) vem como "não conta" por padrão, como na planilha; IoT vem como "não conta" por julgamento. Cada grupo muda na tela.</li>
+  <li>No SOC, o tipo "Equipamentos de rede" é cobrado como fonte de log sem agente. O mapeamento segue a ordem da tabela <code>wazuh_endpoints</code>: servidores, estações e equipamentos de rede.</li>
+  <li>Prazos fora de 12, 24 e 36 meses usam a faixa inferior.</li>
+  <li>A paridade foi conferida contra a planilha nos cinco cenários de NOC (teste <code>tests/e2e/paridade_planilha.py</code>). Não há cenário de SOC conferido contra a planilha.</li>
 </ul>
 </div>
 <div class="nota">

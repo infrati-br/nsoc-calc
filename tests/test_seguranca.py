@@ -118,7 +118,7 @@ def test_a03_sql_em_cliente_vai_como_parametro_nunca_no_texto(cliente, banco):
 
 
 def test_a03_nome_de_tabela_nao_vem_do_usuario(cliente, banco):
-    r = _put(cliente, "/api/tabelas/inventario'--", {"dados": [["a", "", 1, 0]]})
+    r = _put(cliente, "/api/tabelas/inventario'--", {"dados": [["a", "", 1, 0, 1]]})
     assert r.status_code == 404  # chave fora da lista permitida
 
 
@@ -146,7 +146,7 @@ def test_a04_valores_absurdos_recusados(cliente):
 
 
 def test_a04_tabela_com_linhas_demais_recusada(cliente):
-    r = _put(cliente, "/api/tabelas/inventario", {"dados": [["g", "", 1, 0]] * 51})
+    r = _put(cliente, "/api/tabelas/inventario", {"dados": [["g", "", 1, 0, 1]] * 51})
     assert r.status_code == 400
 
 
