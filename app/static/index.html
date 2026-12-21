@@ -220,6 +220,7 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
         <thead><tr><th class="esq">Grupo</th><th>Quantidade</th><th class="esq">Complexidade no monitoramento</th><th class="esq">Conta no preço como</th></tr></thead>
         <tbody id="invCorpo"></tbody>
       </table>
+      <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="apsCtrl" style="width:auto;margin-top:3px"><span>Access points ligados a uma controladora que já é contada <small class="muted">(marcado: os APs não entram no preço; desmarcado: contam como equipamento de rede)</small></span></label>
     </div>
     <p class="resumo" id="invResumo"></p>
     <h3>Localidades</h3>
@@ -482,6 +483,10 @@ function montarTabelas(){
     '<div><label for="wa'+i+'">'+esc(w[0])+'</label><div class="fx"><input type="number" min="0" step="1" id="wa'+i+'" value="'+esc(w[1])+'"><u>quantidade</u></div></div>').join(''));
 }
 
+const idxWifi=()=>T.findIndex(t=>t[0]==='Wi-Fi (access points)');
+el('apsCtrl').addEventListener('change',()=>{const i=idxWifi();if(i>=0)el('c'+i).value=el('apsCtrl').checked?'2':'1';calc()});
+el('invCorpo').addEventListener('change',e=>{if(e.target.id==='c'+idxWifi())el('apsCtrl').checked=e.target.value==='2'});
+
 function preencherTiers(){
   ['noc','soc'].forEach(op=>{
     const s=el(op==='noc'?'tn':'ts'), atual=s.value||'1';
@@ -709,7 +714,7 @@ function calc(){
   const dv=(N?N.vol+N.prazoV+N.comboV:0)+(S?S.vol+S.prazoV+S.comboV:0);
   LAST={entrada:{servico:svc,cliente:el('cliente').value,meses,localidades:loc,dispositivos:det,
       agentes:wdet,archive_meses:arm,nos_indexer:rep,horas:horasH,tiers:{noc:tN+1,soc:tS+1},
-      adds:ADDS,classes:T.map((t,i)=>({grupo:t[0],classe:sel('c'+i,2)}))},
+      adds:ADDS,aps_controladora:el('apsCtrl').checked,classes:T.map((t,i)=>({grupo:t[0],classe:sel('c'+i,2)}))},
     resultado:{dimensionamento:DIM,dispositivos:hosts,metricas:metrics,nvps:+nvps.toFixed(2),eps:+epsC.toFixed(1),
       faixa_zabbix:zt[1],infra_noc:+(nOn?nInf:0).toFixed(2),infra_soc:+(sOn?sInf:0).toFixed(2),
       time_noc:+(nOn?timeN:0).toFixed(2),time_soc:+(sOn?timeS:0).toFixed(2),
@@ -886,6 +891,7 @@ async function carregarProposta(id){
   T.forEach((t,i)=>{const d=det.find(x=>x.grupo===t[0]);const c=classes.find(x=>x.grupo===t[0]);
     el('q'+i).value=d?d.qtd:0; el('l'+i).value=String(d?Math.max(0,OPC_COMPL.indexOf(d.nivel)):0);
     el('c'+i).value=String(c?c.classe:(t[4]===undefined?2:t[4]))});
+  {const wi=idxWifi();el('apsCtrl').checked=ent.aps_controladora!==undefined?!!ent.aps_controladora:(wi>=0&&el('c'+wi).value==='2')}
   const ag=ent.agentes||[];
   W.forEach((w,i)=>{const a=ag.find(x=>x.tipo===w[0]); el('wa'+i).value=a?a.agentes:0});
   el('tn').value=String((escopoP.horas?.tier_noc||2)-1);
