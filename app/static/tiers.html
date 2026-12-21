@@ -54,7 +54,7 @@ nav.menu a[aria-current=page]{background:var(--accent-bg,#e6f1fb);color:var(--ac
 <header>
   <div>
     <h1>Tiers e escopo</h1>
-    <p class="lead">O que cada tier entrega, para NOC e SOC. A precificação mostra essa comparação ao escolher o tier, e a proposta impressa leva o escopo do tier escolhido.</p>
+    <p class="lead">O que cada tier entrega, para NOC e SOC. A cotação mostra essa comparação ao escolher o tier, e a proposta impressa leva o escopo do tier escolhido.</p>
   </div>
   <nav class="menu" aria-label="Telas do sistema">
     <a href="/">Nova cotação</a>
@@ -66,31 +66,17 @@ nav.menu a[aria-current=page]{background:var(--accent-bg,#e6f1fb);color:var(--ac
 </header>
 
 <h2>Comparação entre os tiers</h2>
-<p class="muted">Leitura. Para alterar, use a seção de edição abaixo.</p>
+<p class="muted">Somente leitura. Para alterar os itens e os tiers, use <a href="/parametros#t-tabelas">Preços e parâmetros</a>.</p>
 <h3>NOC (Zabbix)</h3>
 <div id="cmp-noc"><p class="muted">Carregando…</p></div>
 <h3>SOC (Wazuh)</h3>
 <div id="cmp-soc"><p class="muted">Carregando…</p></div>
 
-<h2>Editar os itens dos tiers</h2>
-<p class="muted">Adicione, remova, renomeie ou mude a ordem dos itens. Cada item tem status e texto por tier. Os tiers (linhas de nível) ficam no topo de cada matriz. Um tier novo também precisa de horas de implantação em Parâmetros.</p>
-<div class="bloco" data-op="noc">
-  <h3>NOC (Zabbix)</h3>
-  <div id="ed-noc"></div>
-  <div class="barra"><button class="pri" type="button" data-salvar="noc">Salvar tiers do NOC</button><span class="msg" data-msg="noc"></span></div>
-</div>
-<div class="bloco" data-op="soc">
-  <h3>SOC (Wazuh)</h3>
-  <div id="ed-soc"></div>
-  <div class="barra"><button class="pri" type="button" data-salvar="soc">Salvar tiers do SOC</button><span class="msg" data-msg="soc"></span></div>
-</div>
 </div>
 
 <script>
 const el=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const CHAVE={noc:'tiers_noc',soc:'tiers_soc'};
-const TIPOS={nivel:'Nível (nome do tier)',funcionalidade:'Funcionalidade',suporte:'Suporte',relatorio:'Relatório'};
 const STATUS={incluso:'Incluso',nao:'Não incluso',addon:'Add-on',sim:'Sim'};
 const GRUPO={funcionalidade:'Funcionalidades',suporte:'Suporte',relatorio:'Relatórios'};
 let DADOS={noc:[],soc:[]};
@@ -130,73 +116,12 @@ function comparacao(op){
   return h+'</tbody></table>';
 }
 
-// ---------- edição ----------
-function opcoes(mapa,atual){return Object.entries(mapa).map(([v,r])=>'<option value="'+v+'"'+(v===atual?' selected':'')+'>'+esc(r)+'</option>').join('')}
-function linhaEdicao(l){
-  const nivel=l[0]==='nivel';
-  const st=i=>'<td><select data-campo="s'+i+'"'+(nivel?' disabled':'')+'>'+opcoes(STATUS,l[i+1]||'')+'</select></td>';
-  const tx=i=>'<td><input data-campo="t'+i+'" value="'+esc(l[5+i]||'')+'"'+(nivel?' disabled':'')+'></td>';
-  return '<tr data-linha'+(nivel?' class="nivel"':'')+'>'+
-    '<td><select data-campo="tipo">'+opcoes(TIPOS,l[0])+'</select></td>'+
-    '<td><input data-campo="nome" value="'+esc(l[1]||'')+'"></td>'+
-    (nivel?'<td colspan="6"></td>':st(1)+st(2)+st(3)+tx(0)+tx(1)+tx(2))+
-    '<td class="acoes"><button type="button" data-acao="subir" title="Subir">↑</button> <button type="button" data-acao="descer" title="Descer">↓</button> <button type="button" data-acao="remover">Remover</button></td></tr>';
-}
-function blocoEdicao(op){
-  const cab='<tr><th>Tipo</th><th>Nome</th><th>Status T1</th><th>Status T2</th><th>Status T3</th><th>Texto T1</th><th>Texto T2</th><th>Texto T3</th><th></th></tr>';
-  return '<table data-matriz="'+op+'"><thead>'+cab+'</thead><tbody>'+DADOS[op].map(linhaEdicao).join('')+'</tbody></table>'+
-    '<div class="barra"><select data-novo-tipo><option value="funcionalidade">Funcionalidade</option><option value="suporte">Suporte</option><option value="relatorio">Relatório</option><option value="nivel">Nível (tier)</option></select>'+
-    '<button type="button" data-acao="adicionar">Adicionar linha</button></div>';
-}
-function lerEdicao(op){
-  const tab=document.querySelector('#ed-'+op+' table[data-matriz="'+op+'"]');
-  return [...tab.querySelectorAll('tbody tr[data-linha]')].map(tr=>{
-    const v=c=>tr.querySelector('[data-campo="'+c+'"]').value;
-    const tipo=v('tipo');
-    if(tipo==='nivel')return ['nivel',v('nome').trim(),'','','','','',''];
-    return [tipo,v('nome').trim(),v('s1'),v('s2'),v('s3'),v('t0').trim(),v('t1').trim(),v('t2').trim()];
-  });
-}
-function renderEdicao(op){
-  el('ed-'+op).innerHTML=blocoEdicao(op);
-}
-document.addEventListener('click',e=>{
-  const b=e.target.closest('button[data-acao]');
-  if(b){
-    const bloco=b.closest('.bloco');const op=bloco.dataset.op;
-    const tr=b.closest('tr[data-linha]');
-    if(b.dataset.acao==='remover'&&tr){tr.remove();return}
-    if(b.dataset.acao==='subir'&&tr&&tr.previousElementSibling){tr.parentNode.insertBefore(tr,tr.previousElementSibling);return}
-    if(b.dataset.acao==='descer'&&tr&&tr.nextElementSibling){tr.parentNode.insertBefore(tr.nextElementSibling,tr);return}
-    if(b.dataset.acao==='adicionar'){
-      const tipo=b.parentElement.querySelector('[data-novo-tipo]').value;
-      const linha=tipo==='nivel'?['nivel','Novo tier','','','','','',''] :[tipo,'Novo item',tipo==='funcionalidade'?'incluso':'sim','nao','nao','','',''];
-      bloco.querySelector('tbody').insertAdjacentHTML('beforeend',linhaEdicao(linha));
-    }
-    return;
-  }
-  const s=e.target.closest('button[data-salvar]');
-  if(s)salvar(s.dataset.salvar);
-});
-
-async function salvar(op){
-  const msg=document.querySelector('[data-msg="'+op+'"]');
-  const dados=lerEdicao(op);
-  if(dados.some(l=>!l[1])){msg.textContent='Preencha o nome de todas as linhas.';msg.className='msg erro';return}
-  try{
-    const j=await api('/api/tabelas/'+CHAVE[op],{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({dados})});
-    await carregar();
-    msg.textContent=j.alterada?'Tiers gravados e registrados no histórico.':'Nenhuma alteração.';
-    msg.className='msg ok';
-  }catch(e){msg.textContent=e.message;msg.className='msg erro'}
-}
-
 async function carregar(){
   try{
     const tj=await api('/api/tabelas');
     const tab={};tj.forEach(t=>tab[t.chave]=t.dados);
     DADOS={noc:tab.tiers_noc||[],soc:tab.tiers_soc||[]};
-    ['noc','soc'].forEach(op=>{el('cmp-'+op).innerHTML=comparacao(op);renderEdicao(op)});
+    ['noc','soc'].forEach(op=>{el('cmp-'+op).innerHTML=comparacao(op)});
   }catch(e){
     ['noc','soc'].forEach(op=>el('cmp-'+op).innerHTML='<p class="muted">Não foi possível carregar: '+esc(e.message)+'</p>');
   }

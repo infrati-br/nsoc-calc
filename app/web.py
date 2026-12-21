@@ -157,7 +157,14 @@ def create_app(config: Config | None = None, banco=None) -> Flask:
             raise ErroHttp(400, "Requisicao invalida.")
         pid = v.id_proposta(pid)
         _, meta = db.run("DELETE FROM propostas WHERE id = ?", (pid,))
-        return jsonify(excluidas=meta.get("changes", 0), id=pid, excluido_por=g.usuario)
+        excluidas = meta.get("changes", 0)
+        if excluidas:
+            # Historico: toda exclusao fica registrada com quem fez (A09).
+            db.run(
+                "INSERT INTO auditoria (chave, valor_anterior, valor_novo, usuario) VALUES (?, ?, ?, ?)",
+                ("proposta:" + str(pid), None, None, g.usuario),
+            )
+        return jsonify(excluidas=excluidas, id=pid, excluido_por=g.usuario)
 
     @app.get("/api/tabelas")
     def listar_tabelas():

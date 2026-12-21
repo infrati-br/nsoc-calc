@@ -11,10 +11,21 @@ app/
   validacao.py  regras de entrada, sem banco e sem rede
   config.py     variáveis de ambiente
   static/       página e logotipo
-tests/          108 testes unitários e de segurança (pytest); e2e em tests/e2e (ver abaixo)
+tests/          111 testes unitários e de segurança (pytest); e2e em tests/e2e (ver abaixo)
 schema.sql      estrutura do banco (referência)
-seed.sql        parâmetros iniciais (referência)
+seed.sql        parâmetros iniciais (referência; sem chaves antigas)
+migrations/     alterações do banco, em ordem: 002 a 008
 ```
+
+## Migrações do D1
+
+As migrações ficam em `migrations/` e são aplicadas em ordem, uma vez cada:
+
+- `006_planilha.sql`: preço pela tabela da planilha (ativos por tier, volume, prazo, combo, setup).
+- `007_iot_ping.sql`: categoria "IoT e dispositivos conectados", monitorada por ping e teste de porta.
+- `008_limpeza.sql`: remove o parâmetro `fxr`, que nenhum cálculo usa.
+
+Antes de aplicar qualquer migração no banco de produção, faça cópia das tabelas.
 
 ## Pré-requisitos
 

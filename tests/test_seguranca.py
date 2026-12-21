@@ -223,10 +223,18 @@ def test_a09_alteracao_de_parametro_fica_no_historico(cliente, banco):
     assert banco.auditoria and banco.auditoria[-1][0] == "occ"
 
 
-@pytest.mark.xfail(strict=True, reason="Exclusao de proposta ainda nao gera registro no historico")
 def test_a09_exclusao_de_proposta_e_auditada(cliente, banco):
-    cliente.delete("/api/propostas/7", headers=DELETE_OK)
-    assert any("DELETE" in str(c) or "excl" in str(c).lower() for c in banco.auditoria)
+    r = cliente.delete("/api/propostas/7", headers=DELETE_OK)
+    assert r.status_code == 200 and r.get_json()["excluidas"] == 1
+    assert banco.auditoria[-1][0] == "proposta:7"
+    assert banco.auditoria[-1][3] == "walker@infrati.com.br"
+
+
+def test_a09_exclusao_inexistente_nao_gera_registro(cliente, banco):
+    antes = len(banco.auditoria)
+    r = cliente.delete("/api/propostas/999999", headers=DELETE_OK)
+    assert r.get_json()["excluidas"] == 0
+    assert len(banco.auditoria) == antes
 
 
 # ---------- A10: SSRF ----------

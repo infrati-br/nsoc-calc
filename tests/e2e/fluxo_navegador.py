@@ -95,6 +95,10 @@ async def main():
         ok("reabrir mostra aviso de cotacao aberta", await pg.locator("#bannerProp").is_visible())
 
         # 6. Paginas
+        tp = await b.new_page(); tp.on("pageerror", lambda e: erros.append("TIERS " + str(e)))
+        await tp.goto(BASE + "/tiers"); await tp.wait_for_timeout(900)
+        ok("tiers: somente leitura, com comparacao NOC e SOC", await tp.locator("select[data-campo], #ed-noc, #ed-soc").count() == 0 and await tp.locator("#cmp-noc table").count() == 1 and await tp.locator("#cmp-soc table").count() == 1)
+        await tp.close()
         pp = await b.new_page()
         pp.on("pageerror", lambda e: erros.append("PARAMETROS " + str(e)))
         await pp.goto(BASE + "/parametros"); await pp.wait_for_timeout(900)
@@ -102,7 +106,8 @@ async def main():
            await pp.locator("#params input[data-chave]").count() == parametros_no_banco,
            f"{await pp.locator('#params input[data-chave]').count()} de {parametros_no_banco}")
         ok("parametros: grupo de preco por ativo existe", await pp.locator("#g-preco").count() == 1)
-        ok("parametros: tabelas de preco e OCI (tiers ficam na pagina Tiers)", await pp.locator("#tabelas [data-tab]").count() == 4)
+        ok("parametros: tabelas de inventario, tiers, fabricantes", await pp.locator("#tabelas [data-tab]").count() == 6)
+        ok("parametros: matrizes de tiers editaveis (NOC e SOC)", await pp.locator("table[data-matriz=tiers_noc]").count() == 1 and await pp.locator("table[data-matriz=tiers_soc]").count() == 1)
         ok("parametros: historico visivel", await pp.locator("#auditoria").count() == 1)
         await pp.fill("input[data-chave=dias_por_mes]", "31"); await pp.wait_for_timeout(100)
         ok("parametros: botao mostra 1 alteracao", "1 alteração" in await pp.inner_text("#salvarParams"))
