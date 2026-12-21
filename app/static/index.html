@@ -220,6 +220,23 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
         <thead><tr><th class="esq">Grupo</th><th>Quantidade</th><th class="esq">Complexidade no monitoramento</th><th class="esq">Conta no preço como</th></tr></thead>
         <tbody id="invCorpo"></tbody>
       </table>
+      <h3 style="margin-top:14px">Como escolher a complexidade</h3>
+      <p class="muted" style="margin:0 0 8px">A complexidade define quantas métricas cada dispositivo gera. Isso afeta a infraestrutura e o custo do time, mas o preço de tabela depende só da classe "Conta no preço como". Os números abaixo vêm de Preços e parâmetros e não são editados aqui.</p>
+      <div class="cols">
+        <div class="lvl"><div class="tag" style="background:#5DCAA5"></div><b>Simples</b> <span class="muted">· média de <span id="leg_lv0"></span> métricas por dispositivo</span>
+          <p>Só confirma se está no ar: ping, porta ou página, mais status e latência.</p>
+          <p class="muted">Ex.: link, access point, impressora, câmera, site.</p></div>
+        <div class="lvl"><div class="tag" style="background:#85B7EB"></div><b>Médio</b> <span class="muted">· média de <span id="leg_lv1"></span> métricas por dispositivo</span>
+          <p>Tudo do simples, mais a saúde do equipamento: CPU, memória, disco, tráfego geral e serviços principais.</p>
+          <p class="muted">Ex.: servidor Windows ou Linux, roteador.</p></div>
+        <div class="lvl"><div class="tag" style="background:#7F77DD"></div><b>Complexo</b> <span class="muted">· média de <span id="leg_lv2"></span> métricas por dispositivo</span>
+          <p>Tudo do médio, mais o detalhe de cada parte: cada porta, serviço, sessão, sensor ou contêiner, com descoberta automática.</p>
+          <p class="muted">Ex.: switch com muitas portas, firewall, banco de dados, Kubernetes.</p></div>
+        <div class="lvl"><div class="tag" style="background:#D3D1C7"></div><b>IoT: ping e porta</b> <span class="muted">· média de <span id="leg_lv3"></span> métricas por dispositivo</span>
+          <p>Só ping e teste de porta, com abertura e fechamento da conexão. Não há regras de alerta para esses dispositivos.</p>
+          <p class="muted">Ex.: impressora, CFTV, controle de acesso, catracas, sensores.</p></div>
+      </div>
+      <p class="muted" style="margin:8px 0 0">Quantidades de métricas por nível são editadas em <a href="/parametros">Preços e parâmetros</a>.</p>
       <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="apsCtrl" style="width:auto;margin-top:3px"><span>Access points ligados a uma controladora que já é contada <small class="muted">(marcado: os APs não entram no preço; desmarcado: contam como equipamento de rede)</small></span></label>
     </div>
     <p class="resumo" id="invResumo"></p>
@@ -573,6 +590,7 @@ function painel(p,ativo,c,meses,tierTxt,ativosTxt){
 }
 
 function calc(){
+  [0,1,2,3].forEach(i=>{const e=el('leg_lv'+i);if(e)e.textContent=fm(pv('lv'+i),0)});
   if(!ZT.length||!CT.length||!T.length)return;
   const nOn=usaN(), sOn=usaS();
   svc=nOn&&sOn?'both':nOn?'noc':sOn?'soc':'none';
