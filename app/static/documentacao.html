@@ -100,7 +100,7 @@ nav.menu a[aria-current=page]{background:var(--accent-bg,#e6f1fb);color:var(--ac
   <li><b>Infraestrutura:</b> dimensionada pelo Zabbix 7.4 e pelo Wazuh 5 e precificada em OCI.</li>
   <li><b>Time:</b> o custo mensal do time é dividido entre NOC e SOC pela parte de cada um, e depois pela capacidade de atendimento (volume atual dividido pela ocupação).</li>
   <li><b>Horas de implantação:</b> as horas do tier vezes o custo da hora. Entram só no custo do setup.</li>
-  <li><b>Margem:</b> (receita líquida − custo) ÷ receita líquida, com a receita líquida já descontados os impostos.</li>
+  <li><b>Margem:</b> (receita líquida − custo total) ÷ receita líquida. A receita líquida é o total do contrato menos os impostos. O custo total é o custo mensal (infraestrutura, time e horas de especialista) vezes o prazo, mais o custo das horas de implantação.</li>
 </ul>
 <p class="nota">A margem é um alerta. Abaixo do mínimo, a tela mostra o aviso em vermelho, mas não bloqueia a proposta.</p>
 
@@ -125,7 +125,7 @@ nav.menu a[aria-current=page]{background:var(--accent-bg,#e6f1fb);color:var(--ac
 <ul>
   <li><b>Setup:</b> adotada a regra da planilha (mensalidade vezes fator do prazo). A conta de horas por tier vale só para o custo.</li>
   <li><b>Margem:</b> hoje é alerta. Pode virar bloqueio abaixo do mínimo, se a diretoria decidir.</li>
-  <li><b>Wi-Fi:</b> access points contam como equipamento de rede, no preço de switches e roteadores.</li>
+  <li><b>Wi-Fi:</b> access points contam como equipamento de rede, no preço de switches e roteadores. Se estiverem ligados a uma controladora que já é contada, marque a caixa "Access points ligados a uma controladora" abaixo da tabela de inventário: aí não entram no preço.</li>
   <li><b>IoT:</b> a classe padrão do inventário é não contar. Confirmar caso a caso.</li>
 </ul>
 
