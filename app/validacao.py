@@ -103,13 +103,15 @@ def _crescente(linhas, indice: int, nome: str):
 
 def _inventario(linhas):
     for l in linhas:
-        _linha(l, 4, "inventário")
+        _linha(l, 5, "inventário")
         _txt(l[0], "nome do grupo", 80)
         if not isinstance(l[1], str) or len(l[1]) > 200:
             raise ErroHttp(400, "Descrição do grupo inválida.")
         _num(l[2], "quantidade", 0, 100000)
         if l[3] not in (0, 1, 2):
             raise ErroHttp(400, "Complexidade deve ser 0 (Simples), 1 (Médio) ou 2 (Complexo).")
+        if l[4] not in (0, 1, 2):
+            raise ErroHttp(400, "Classe no preço deve ser 0 (servidor), 1 (equipamento de rede) ou 2 (não conta).")
 
 
 def _wazuh(linhas):

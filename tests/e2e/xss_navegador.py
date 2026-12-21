@@ -25,7 +25,7 @@ async def main():
     with urllib.request.urlopen(BASE + "/api/tabelas") as r:
         original = next(t["dados"] for t in json.loads(r.read()) if t["chave"] == "inventario")
     # Grava um grupo de inventario e um cliente com o payload.
-    enviar("PUT", "/api/tabelas/inventario", {"dados": [[PAYLOAD, PAYLOAD, 5, 1]]})
+    enviar("PUT", "/api/tabelas/inventario", {"dados": [[PAYLOAD, PAYLOAD, 5, 1, 1]]})
     enviar("POST", "/api/propostas", {"cliente": PAYLOAD, "servico": "noc", "resultado": {"mensalidade": 1}})
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
@@ -35,8 +35,8 @@ async def main():
         await pg.goto(BASE + "/")
         await pg.wait_for_timeout(1500)
         xss_inv = await pg.evaluate("window.__xss||0")
-        texto_inv = await pg.inner_text("#inv")
-        await pg.click("button[data-aba=resultado]")
+        texto_inv = await pg.inner_text("#invCorpo")
+        await pg.click('[data-passo="3"]')
         await pg.click("#verProp"); await pg.wait_for_timeout(600)
         xss_lista = await pg.evaluate("window.__xss||0")
         await b.close()

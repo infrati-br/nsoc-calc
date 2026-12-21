@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Documentação · Calculadora NOC/SOC</title>
+<title>Como funciona · Cotação NOC/SOC</title>
 <style>
 :root{--bg:#f6f7f9;--surface:#fff;--text:#14181f;--text-2:#5b6472;--border:#dde2ea;--accent:#0b5ea8;--warn:#9a6700}
 *{box-sizing:border-box}
@@ -11,8 +11,6 @@ body{margin:0;font:15px/1.6 system-ui,Segoe UI,Arial,sans-serif;background:var(-
 .wrap{max-width:900px;margin:0 auto;padding:20px 16px 60px}
 header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px}
 h1{font-size:22px;margin:0}
-nav a{color:var(--accent);text-decoration:none;margin-left:14px}
-nav a:hover{text-decoration:underline}
 h2{font-size:18px;margin:34px 0 6px;padding-bottom:6px;border-bottom:2px solid var(--accent)}
 h3{font-size:15px;margin:20px 0 4px}
 p,li{color:var(--text)}
@@ -26,290 +24,111 @@ th{background:#f3f6f9}
 .nota{border-left:4px solid var(--accent);background:#eef5fc;padding:10px 14px;border-radius:6px;margin:12px 0}
 .indice{background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 18px}
 .indice a{color:var(--accent);text-decoration:none}
-nav .sep{display:inline-block;width:1px;height:14px;background:#dde2ea;margin:0 8px;vertical-align:middle}
+nav.menu{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--border,#e3e3df);padding:0 0 8px;margin:8px 0 14px}
+nav.menu a{color:var(--text-2,#6b6b65);text-decoration:none;padding:6px 12px;border-radius:8px;font-size:14px}
+nav.menu a:hover{background:var(--surface-2,#f0f0ee);color:var(--text,#1a1a18)}
+nav.menu a[aria-current=page]{background:var(--accent-bg,#e6f1fb);color:var(--accent,#185fa5);font-weight:600}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-  <h1>Documentação da calculadora</h1>
-  <nav aria-label="Páginas">
-    <a href="/">Orçamento</a>
-    <a href="/tiers">Tiers</a>
-    <a href="/parametros">Parâmetros</a>
-    <span class="sep" aria-hidden="true"></span>
-    <a href="/graficos">Gráficos</a>
-    <a href="/documentacao" aria-current="page">Documentação</a>
+  <h1>Como funciona</h1>
+  <nav class="menu" aria-label="Telas do sistema">
+    <a href="/">Nova cotação</a>
+    <a href="/tiers">Tiers e escopo</a>
+    <a href="/parametros">Preços e parâmetros</a>
+    <a href="/graficos">Histórico</a>
+    <a href="/documentacao" aria-current="page">Como funciona</a>
   </nav>
 </header>
-<p class="lead">Como cada número da proposta é calculado e de onde ele vem. Todos os valores citados nas fórmulas estão editáveis na página <a href="/parametros">Parâmetros</a>.</p>
+<p class="lead">Como a cotação chega ao preço, o que é cliente e o que é interno, e quais números você pode mudar. Os valores citados estão na página <a href="/parametros">Preços e parâmetros</a>.</p>
 
 <div class="indice">
 <b>Sumário</b>
 <ol>
-  <li><a href="#fluxo">Fluxo geral</a></li>
-  <li><a href="#volume">Volume: NVPS, EPS e capacidade</a></li>
-  <li><a href="#noc">NOC: dimensionamento do Zabbix</a></li>
-  <li><a href="#soc">SOC: dimensionamento do Wazuh</a></li>
-  <li><a href="#time">Custo do time e custo por unidade</a></li>
-  <li><a href="#setup">Horas de implantação por tier</a></li>
-  <li><a href="#escopo">Escopo por tier e add-ons</a></li>
-  <li><a href="#preco">Preço, setup e desconto</a></li>
-  <li><a href="#margem">Margem e markup</a></li>
-  <li><a href="#tabelas">Tabelas de referência</a></li>
-  <li><a href="#regras">Regras de negócio</a></li>
-  <li><a href="#precos">Preços, unidades e cobrança</a></li>
-  <li><a href="#fontes">Fontes dos fabricantes e calculadoras oficiais</a></li>
-  <li><a href="#limites">Limites do cálculo</a></li>
+  <li><a href="#passos">Os quatro passos</a></li>
+  <li><a href="#preco">Como o preço é montado</a></li>
+  <li><a href="#classe">O que conta como ativo</a></li>
+  <li><a href="#interno">Custo e margem (só interno)</a></li>
+  <li><a href="#parametros">Parâmetros que mandam em cada número</a></li>
+  <li><a href="#pendencias">Decisões em aberto</a></li>
+  <li><a href="#validacao">Como garantimos que bate com a planilha</a></li>
 </ol>
 </div>
 
-<h2 id="fluxo">1. Fluxo geral</h2>
+<h2 id="passos">1. Os quatro passos</h2>
 <ol>
-  <li>Você informa o inventário (quantidade e complexidade de cada grupo), os agentes do SOC, as localidades e o intervalo de coleta.</li>
-  <li>A calculadora converte isso em <b>volume</b>: NVPS para o NOC e EPS para o SOC.</li>
-  <li>O volume define o <b>tamanho da infraestrutura</b> (servidor Zabbix, indexer Wazuh, disco, backup e archive) e o <b>preço da infraestrutura na OCI</b>.</li>
-  <li>O volume também define quanto do <b>time</b> o cliente consome, a partir do custo mensal do time e da capacidade atual.</li>
-  <li>Somando infraestrutura e time, aplicam-se markup, impostos, desconto por volume e setup. O resultado é a mensalidade e o valor total do contrato.</li>
+  <li><b>Cliente e serviços.</b> Nome, prazo (12, 24 ou 36 meses), tier de cada serviço e add-ons. Desmarcar NOC ou SOC tira o serviço da proposta.</li>
+  <li><b>Quantidades.</b> Inventário do NOC, fontes de dados do SOC e horas de especialista, se houver.</li>
+  <li><b>Preço.</b> Mensalidade, setup e total do contrato, com o detalhe de cada desconto. Aqui se salva e se imprime a proposta.</li>
+  <li><b>Custo e margem.</b> Só para a diretoria e o time. Não vai para o cliente.</li>
 </ol>
 
-<h2 id="volume">2. Volume: NVPS, EPS e capacidade</h2>
-<h3>Métricas do NOC</h3>
-<p>Cada grupo do inventário tem uma complexidade (Simples, Médio ou Complexo). Cada complexidade tem um número de métricas por dispositivo: <code>lv0</code>, <code>lv1</code> e <code>lv2</code>.</p>
-<pre>métricas = Σ (quantidade do grupo × métricas da complexidade)</pre>
-<h3>NVPS (valores por segundo, NOC)</h3>
-<pre>NVPS = métricas ÷ intervalo de coleta (segundos)</pre>
-<p>O intervalo de coleta é o parâmetro <code>iv</code>. Com 60 segundos, cada métrica gera 1 valor por minuto.</p>
-<h3>EPS (eventos por segundo, SOC)</h3>
-<pre>EPS do cliente = agentes × EPS por agente</pre>
-<p>Agentes são a soma dos agentes por tipo de endpoint. EPS por agente é o parâmetro <code>epa</code>.</p>
-<h3>Capacidade do time</h3>
-<pre>capacidade NOC (NVPS) = volume já atendido hoje, NOC (cn) ÷ ocupação do time
-capacidade SOC (EPS)  = volume já atendido hoje, SOC (cs) ÷ ocupação do time</pre>
-<p>O volume já atendido hoje é o volume que o time atende agora. Fica nos parâmetros <code>cn</code> (NOC) e <code>cs</code> (SOC). A ocupação é o parâmetro <code>occ</code>, 85% por padrão.</p>
-<h3>Desconto por volume</h3>
-<p>O desconto é escolhido por faixa, conforme o volume do cliente. Cada operação tem a sua faixa:</p>
-<pre>se volume ≤ limite 1   → desconto 1
-se volume ≤ limite 2   → desconto 2
-se volume &gt; limite 2   → desconto 3</pre>
-<p>Limites e descontos são os parâmetros <code>dnl1</code>, <code>dnl2</code>, <code>dnp1</code>, <code>dnp2</code>, <code>dnp3</code> (NOC, em NVPS) e <code>dsl1</code>, <code>dsl2</code>, <code>dsp1</code>, <code>dsp2</code>, <code>dsp3</code> (SOC, em EPS). O desconto aparece como linha própria no painel e reduz o preço, não a margem sem aviso.</p>
-
-<h2 id="noc">3. NOC: dimensionamento do Zabbix</h2>
-<h3>Faixa de servidor</h3>
-<p>Usa-se a primeira faixa da tabela <code>zabbix_hw</code> cujo limite de métricas seja igual ou maior que o total de métricas. Se nenhuma couber, usa-se a última faixa.</p>
-<h3>Disco</h3>
-<pre>disco de histórico (GB) = NVPS × 86.400 × dias de histórico × bytes por valor ÷ 1.000.000.000
-disco de tendências (GB) = métricas × 24 × 365 × anos de tendências × bytes por item por hora ÷ 1.000.000.000
-disco total (GB) = histórico + tendências
-backup (GB) = disco total × % de backup ÷ 100</pre>
-<p>Os parâmetros são <code>hdz</code> (dias de histórico), <code>tdy</code> (anos de tendências), <code>bkp</code> (% de backup), <code>zbx_bytes_valor</code> e <code>zbx_bytes_trend</code>. 86.400 é a quantidade de segundos em um dia, e 1 GB é 10⁹ bytes. Essas duas são conversões, não premissas.</p>
-<h3>Processador e memória</h3>
-<pre>OCPU = vCPU da faixa ÷ vCPU por OCPU (oci_vcpu_por_ocpu, 2 em x86)
-RAM (GB) = RAM da faixa</pre>
-<h3>Custo de infraestrutura do NOC</h3>
-<pre>custo NOC = OCPU × preço da OCPU
-          + RAM × preço do GB de RAM
-          + disco total × preço do GB de bloco
-          + backup × preço do GB de archive</pre>
-<h3>Proxies</h3>
-<p>Cada localidade tem pelo menos 1 proxy. O proxy roda no cliente, então <b>não gera custo de infraestrutura</b> para nós. As horas de implantação não dependem da quantidade de localidades: são as horas do tier (seção 6).</p>
-
-<h2 id="soc">4. SOC: dimensionamento do Wazuh</h2>
-<h3>Dados no indexer</h3>
-<pre>GB em 90 dias = Σ (agentes do tipo × GB por 90 dias do tipo)
-dados (GB) = (GB em 90 dias × dias de retenção ÷ 90
-            + tipos com agentes × GB por categoria
-            + GB de CTI) × nós do indexer</pre>
-<p>Retenção é o parâmetro <code>wret</code>. GB por categoria é <code>wazuh_gb_categoria</code> (40 GB) e CTI é <code>wazuh_gb_cti</code> (1 GB). Nós do indexer: 1 sem réplica, ou 2 com uma réplica, que dobra o espaço.</p>
-<pre>disco (GB) = dados × wazuh_fator_disco (1,5)</pre>
-<h3>Processador e memória (por nó)</h3>
-<pre>se agentes ≤ 25 (tudo-em-um):  vCPU = 4, RAM = 8 GB
-se agentes &gt; 25:               vCPU = 8, RAM = 16 GB
-OCPU = vCPU ÷ 2</pre>
-<p>Os valores são os parâmetros <code>wazuh_aio_limite</code>, <code>wazuh_vcpu_min</code>, <code>wazuh_vcpu_rec</code>, <code>wazuh_ram_min</code> e <code>wazuh_ram_rec</code>.</p>
-<h3>Archive dos eventos brutos</h3>
-<pre>archive (GB) = EPS × (dias por mês × 86.400) × bytes por evento
-             × (compressão ÷ 100) ÷ 1.000.000.000 × meses de archive</pre>
-<p>O archive guarda os eventos brutos, não os eventos indexados. Os parâmetros são <code>evb</code> (bytes por evento), <code>cmp</code> (% após compressão) e <code>dias_por_mes</code> (30 dias).</p>
-<h3>Custo de infraestrutura do SOC</h3>
-<pre>custo SOC = OCPU × preço da OCPU
-          + RAM × preço do GB de RAM
-          + disco × preço do GB de bloco
-          + archive × preço do GB de archive</pre>
-
-<h2 id="time">5. Custo do time e custo por unidade</h2>
-<p>O time é o maior custo da operação. Ele é dividido entre NOC e SOC, e a divisão aparece em números:</p>
-<pre>custo do time NOC = custo mensal do time × % no NOC (split)
-custo do time SOC = custo mensal do time × (100 − % no NOC)</pre>
-<pre>custo por NVPS = custo do time NOC ÷ capacidade NOC (NVPS)
-custo por EPS  = custo do time SOC ÷ capacidade SOC (EPS)</pre>
-<pre>custo do time do cliente, NOC = NVPS do cliente × custo por NVPS
-custo do time do cliente, SOC = EPS do cliente × custo por EPS</pre>
-<p>Com isso, o custo de cada dispositivo é direto. Um dispositivo custa o seu NVPS multiplicado pelo custo por NVPS, e um agente custa o seu EPS multiplicado pelo custo por EPS.</p>
-<pre>custo por dispositivo = NVPS do dispositivo × custo por NVPS</pre>
-
-<h2 id="setup">6. Horas de implantação por tier</h2>
-<p>O setup não depende do tamanho do inventário. Cada tier tem uma quantidade fixa de horas de implantação, e a operação (NOC ou SOC) usa as horas do tier escolhido para ela.</p>
-<pre>horas de setup da operação = horas do tier escolhido</pre>
-<p>Valores iniciais, editáveis em Parâmetros: Tier 1 = 40 h, Tier 2 = 60 h e Tier 3 = 80 h (setup_tier_t1, setup_tier_t2 e setup_tier_t3). Eles são premissas de implantação e serão ajustados conforme a experiência do time.</p>
-
-<h2 id="escopo">7. Escopo por tier e add-ons</h2>
-<p>Cada operação (NOC e SOC) tem um tier de implementação. O tier define, para cada funcionalidade, suporte e relatório, se está incluso, não incluso ou se é add-on. A matriz fica na página de Parâmetros, onde é possível adicionar, remover e renomear itens e tiers.</p>
-<p>Add-on é sempre cobrado à parte. Ele pode ser esforço humano ou ferramenta, e o valor varia por projeto, por isso não entra na mensalidade nem no setup. Na proposta, cada add-on marcado aparece como item separado, com a indicação de cobrança à parte.</p>
-<p>Ao salvar uma proposta, o escopo do tier escolhido é gravado junto com ela. Assim, mudanças posteriores na matriz não alteram uma proposta já emitida.</p>
-
-<h2 id="preco">8. Preço, setup e desconto</h2>
-<h3>Custo do setup</h3>
-<pre>setup (custo) = horas de setup × custo da hora de setup (ch)</pre>
-<p>As horas do setup de cada operação são as horas do tier escolhido para ela (seção 6).</p>
-<h3>Preço da infraestrutura, do time e do setup</h3>
-<pre>preço infra = custo infra × (1 + markup infra) ÷ (1 − impostos)
-preço time  = custo time  × (1 + markup time)  ÷ (1 − impostos)
-preço setup = custo setup × (1 + markup setup) ÷ (1 − impostos)</pre>
-<p>Os markups são <code>mk1</code> (infra), <code>mk2</code> (time) e <code>ms</code> (setup). Impostos são <code>tx</code>, com limite de 95%.</p>
-<h3>Mensalidade e desconto por volume</h3>
-<pre>subtotal = preço infra + preço time
-desconto por volume = subtotal × desconto da faixa
-mensalidade = subtotal − desconto por volume</pre>
-<h3>Valor total do contrato</h3>
-<pre>mensalidade total = mensalidade NOC + mensalidade SOC
-setup total = setup NOC + setup SOC
-valor total do contrato = mensalidade total × meses do contrato + setup total</pre>
-<p>Prazo do contrato é o parâmetro <code>mo</code>, em meses.</p>
-
-<h2 id="margem">9. Margem e markup</h2>
-<p>Markup e margem são coisas diferentes, e a diferença precisa ficar clara para o vendedor:</p>
-<pre>margem = markup ÷ (100 + markup)
-exemplo: markup de 40% = 40 ÷ 140 = 28,6% de margem</pre>
-<pre>receita líquida = valor total do contrato × (1 − impostos)
-custo total     = custo mensal (infra + time) × meses + custo do setup
-margem          = (receita líquida − custo total) ÷ receita líquida</pre>
-<p>A margem é calculada sobre a receita líquida, depois dos impostos. Se ficar abaixo do mínimo (<code>margemin</code>), o painel mostra em vermelho.</p>
-
-<h2 id="tabelas">10. Tabelas de referência</h2>
-<h3>Zabbix Cloud (faixas de mercado)</h3>
-<p>Usadas como referência de mercado, para comparar com o NVPS do cliente. Não entram no preço. Os valores vêm da tabela <code>zabbix_cloud</code>, em US$ por mês.</p>
-<h3>Faixas de hardware do Zabbix 7.4</h3>
-<p>Faixas por métricas monitoradas, com vCPU e RAM recomendados pelo fabricante. Tabela <code>zabbix_hw</code>.</p>
-<h3>Wazuh: tipos de endpoint</h3>
-<p>Agentes padrão por tipo, eventos indexados por segundo e GB por 90 dias. Tabela <code>wazuh_endpoints</code>.</p>
-<h3>Inventário NOC</h3>
-<p>Grupos de dispositivos, quantidades padrão e complexidade. Tabela <code>inventario</code>.</p>
-<h3>Preços OCI</h3>
-<p>Preços de lista do Brasil, em reais, pay-as-you-go: OCPU, RAM, disco em bloco e archive. Ficam em <code>oci_cpu</code>, <code>oci_ram</code>, <code>oci_blk</code> e <code>oci_arc</code>. Confira sempre no site da OCI antes de usar.</p>
-
-<h2 id="regras">11. Regras de negócio</h2>
-<p>Estas são as decisões que o cálculo segue. Cada uma tem um motivo, e o motivo está registrado aqui para o gestor poder questionar.</p>
-<ul>
-  <li><b>O NOC é cobrado por NVPS e o SOC por EPS.</b> São as medidas que os fabricantes usam para vender a plataforma (Zabbix Cloud e Wazuh Cloud), e são elas que determinam o tamanho da infraestrutura e o esforço do time. Contar só dispositivos ou agentes deixa de fora o intervalo de coleta e o volume de eventos, que são o que pesa na infraestrutura e no time.</li>
-  <li><b>O custo do time é rateado pelo volume.</b> O custo mensal do time é dividido entre NOC e SOC (parâmetro <code>split</code>, 50% para cada) e depois dividido pela capacidade do time. O resultado é um custo por NVPS e um custo por EPS, que multiplicados pelo volume do cliente dão o custo do time daquele cliente.</li>
-  <li><b>A capacidade do time leva em conta a ocupação.</b> O time não atende 100% da sua capacidade. A capacidade é o volume atendido hoje dividido pela ocupação (<code>occ</code>, 85%). Assim, o custo por unidade não fica subestimado.</li>
-  <li><b>A infraestrutura é o custo de lista da OCI.</b> Não há desconto de contrato aplicado, então o preço é conservador. O tráfego de saída não entra no custo, porque os primeiros 10 TB por mês são gratuitos.</li>
-  <li><b>Markup e margem são medidas diferentes.</b> O markup é aplicado sobre o custo. A margem é o que sobra da receita líquida. Um markup de 40% equivale a 28,6% de margem antes dos impostos (seção 9).</li>
-  <li><b>Impostos incidem sobre o preço final.</b> O cálculo é preço = custo × (1 + markup) ÷ (1 − impostos). Por isso o imposto é aplicado a cada componente, e não ao custo.</li>
-  <li><b>O desconto por volume segue as faixas dos fabricantes.</b> Quanto maior o volume, menor o preço por unidade, como nas tabelas públicas do Zabbix Cloud e do Wazuh Cloud. O desconto é aplicado sobre o subtotal de infraestrutura mais time (seção 12).</li>
-  <li><b>O setup é cobrado por tier, não por inventário.</b> Cada tier tem uma quantidade fixa de horas de implantação (seção 6). O valor em reais é horas × custo da hora de setup × markup do setup.</li>
-  <li><b>Add-on é sempre cobrado à parte.</b> Ele não entra na mensalidade nem no setup da proposta. Pode ser esforço humano ou ferramenta, e o valor depende do projeto, então não é calculado nesta versão.</li>
-  <li><b>O vendedor vê custo e margem.</b> Assim ele sustenta o preço na negociação e não precisa argumentar só com desconto. O maior número da proposta é o custo do time, e ele aparece sempre.</li>
-  <li><b>Cada proposta guarda uma cópia dos parâmetros.</b> Mudanças posteriores nos parâmetros não alteram uma proposta já emitida.</li>
-</ul>
-<div class="aviso">
-<b>Valores provisórios que bloqueiam a precisão do preço</b>
-<ul>
-  <li>Volume já atendido hoje: NOC 1.000 NVPS (<code>cn</code>) e SOC 1.000 EPS (<code>cs</code>). Ainda precisa ser medido no ambiente real.</li>
-  <li>EPS por agente: 4,8 (<code>epa</code>), a partir da recomendação do Wazuh Cloud de 4,5 a 5.</li>
-  <li>Métricas por nível de complexidade: 20, 80 e 150 (<code>lv0</code>, <code>lv1</code> e <code>lv2</code>). Precisam ser conferidas contra os templates reais.</li>
-  <li>Tamanho do evento bruto: 1.024 bytes (<code>evb</code>), e compressão para 10% do bruto (<code>cmp</code>). Também precisam de medição.</li>
-</ul>
-</div>
-
-<h2 id="precos">12. Preços, unidades e cobrança</h2>
-<h3>Unidades cobradas</h3>
+<h2 id="preco">2. Como o preço é montado</h2>
+<p>As regras são as da planilha <i>Preco_base_NOC_SOC.xlsx</i>. Os valores ficam no banco e a conta da tela é idêntica à da planilha.</p>
 <table>
-  <thead><tr><th>Item</th><th>Unidade</th><th>Por que essa unidade</th></tr></thead>
+  <thead><tr><th>Passo</th><th>Regra</th></tr></thead>
   <tbody>
-    <tr><td>NOC</td><td>NVPS (valores por segundo)</td><td>Tamanho do servidor Zabbix e do disco de histórico crescem com o volume de valores coletados.</td></tr>
-    <tr><td>SOC</td><td>EPS (eventos por segundo)</td><td>Tamanho do archive e do indexer crescem com o volume de eventos.</td></tr>
-    <tr><td>Infraestrutura OCI</td><td>R$ por mês, por OCPU, GB de RAM, GB de bloco e GB de archive</td><td>É a unidade em que a OCI publica o preço.</td></tr>
-    <tr><td>Setup</td><td>Horas × custo da hora</td><td>O setup é esforço de implantação, cobrado uma vez.</td></tr>
-    <tr><td>Add-on</td><td>Cobrança à parte, fora desta calculadora</td><td>Depende do projeto e do tipo (esforço ou ferramenta).</td></tr>
-  </tbody>
-</table>
-<h3>Preços unitários de referência (OCI, lista Brasil)</h3>
-<table>
-  <thead><tr><th>Item</th><th>Preço de lista</th><th>Usado no cálculo como</th><th>Parâmetro</th></tr></thead>
-  <tbody>
-    <tr><td>OCPU E3/E4</td><td>R$ 0,1308925 por hora</td><td>R$ 95,55 por OCPU por mês (730 horas)</td><td><code>oci_cpu</code></td></tr>
-    <tr><td>Memória E3/E4</td><td>R$ 0,00785355 por GB·hora</td><td>R$ 5,73 por GB por mês</td><td><code>oci_ram</code></td></tr>
-    <tr><td>Volume em bloco balanceado</td><td>R$ 0,13351035 por GB de capacidade, mais 10 VPU por GB</td><td>R$ 0,2225 por GB por mês</td><td><code>oci_blk</code></td></tr>
-    <tr><td>Object Storage Archive</td><td>R$ 0,01361282 por GB por mês</td><td>R$ 0,0136 por GB por mês</td><td><code>oci_arc</code></td></tr>
-    <tr><td>Saída de dados</td><td>Gratuita nos primeiros 10 TB por mês</td><td>Não entra no custo</td><td>—</td></tr>
-  </tbody>
-</table>
-<p>Na OCI x86, 1 OCPU equivale a 2 vCPU (<code>oci_vcpu_por_ocpu</code>). As tabelas dos fabricantes falam em vCPU, então o cálculo divide por 2 antes de chegar à OCPU.</p>
-<h3>Como o preço é montado</h3>
-<pre>preço infra = custo infra × (1 + markup infra) ÷ (1 − impostos)
-preço time  = custo time  × (1 + markup time)  ÷ (1 − impostos)
-preço setup = custo setup × (1 + markup setup) ÷ (1 − impostos)
-desconto    = (preço infra + preço time) × desconto da faixa</pre>
-<p>Valores padrão atuais: markup da infra 40%, markup do time 40%, markup do setup 120%, impostos 17%. São valores iniciais, não medidos. Todos são parâmetros, editáveis em <a href="/parametros">Parâmetros</a>, e devem ser revisados com a gestão.</p>
-<h3>Desconto por volume</h3>
-<p>As faixas seguem as tabelas públicas dos fabricantes. O preço por unidade cai conforme o volume cresce, e o desconto tenta refletir esse efeito:</p>
-<table>
-  <thead><tr><th>Operação</th><th>Até</th><th>Desconto</th><th>Acima</th><th>Desconto</th><th>Acima do último limite</th></tr></thead>
-  <tbody>
-    <tr><td>NOC (NVPS)</td><td>250 NVPS (<code>dnl1</code>)</td><td>0% (<code>dnp1</code>)</td><td>250 a 2.500 NVPS (<code>dnl2</code>)</td><td>25% (<code>dnp2</code>)</td><td>50% (<code>dnp3</code>)</td></tr>
-    <tr><td>SOC (EPS)</td><td>500 EPS (<code>dsl1</code>)</td><td>0% (<code>dsp1</code>)</td><td>500 a 2.000 EPS (<code>dsl2</code>)</td><td>35% (<code>dsp2</code>)</td><td>68% (<code>dsp3</code>)</td></tr>
-  </tbody>
-</table>
-<p>No NOC, o desconto de 25% e 50% corresponde à relação entre US$ 0,75 e US$ 0,50 por NVPS e o preço cheio de US$ 1,00 (Zabbix Cloud). No SOC, os percentuais vêm da queda de preço por EPS observada no Wazuh Cloud entre 100 agentes e 1.000 agentes. A faixa do meio do SOC é uma interpolação, e isso está marcado como premissa na fonte do parâmetro.</p>
-<h3>Valor do contrato</h3>
-<pre>mensalidade total = mensalidade NOC + mensalidade SOC
-setup total       = setup NOC + setup SOC
-valor total       = mensalidade total × meses do contrato + setup total</pre>
-
-<h2 id="fontes">13. Fontes dos fabricantes e calculadoras oficiais</h2>
-<p>Estas são as fontes de onde saíram as faixas, os limites e as premissas do cálculo. As calculadoras dos fabricantes são a referência de mercado, para comparar com a nossa proposta. Elas não entram no preço calculado.</p>
-<table>
-  <thead><tr><th>Fonte</th><th>Link</th><th>O que usamos</th></tr></thead>
-  <tbody>
-    <tr><td>Calculadora oficial do Zabbix Cloud</td><td><a href="https://www.zabbix.com/cloud" target="_blank" rel="noopener">zabbix.com/cloud</a></td><td>Entradas (dispositivos, métricas por dispositivo, intervalo de atualização), faixas com limite de NVPS e preço inicial, desconto de 10% no anual, 10 GB de armazenamento gratuito na faixa menor.</td></tr>
-    <tr><td>Calculadora oficial do Wazuh Cloud</td><td><a href="https://wazuh.com/cloud/" target="_blank" rel="noopener">wazuh.com/cloud</a></td><td>Entradas (agentes, EPS de pico, retenção dos dados indexados, retenção do archive, plano de suporte), desconto de 8% no anual, archive recomendado de 1 ano, suporte Premium com 24x7 e primeira resposta de 1 hora em críticos.</td></tr>
-    <tr><td>Requisitos de hardware do Zabbix 7.4</td><td><a href="https://www.zabbix.com/documentation/7.4/en/manual/installation/requirements" target="_blank" rel="noopener">documentação 7.4, requisitos</a></td><td>Faixas Small, Medium, Large e Very large, com vCPU e memória. Tamanhos de armazenamento: cerca de 90 bytes por valor numérico, 500 bytes por valor de texto, 90 bytes por item por hora na tendência, 250 bytes por evento.</td></tr>
-    <tr><td>Requisitos do Wazuh indexer</td><td><a href="https://documentation.wazuh.com/current/installation-guide/wazuh-indexer/index.html" target="_blank" rel="noopener">documentação do Wazuh indexer</a></td><td>Por nó: mínimo de 4 cores e 8 GB de RAM; recomendado de 8 cores e 16 GB. Tudo em um host para até 25 agentes: 4 cores e 8 GB.</td></tr>
-    <tr><td>Lista de preços da OCI, Brasil</td><td><a href="https://www.oracle.com/br/cloud/price-list/" target="_blank" rel="noopener">oracle.com/br/cloud/price-list</a></td><td>Preços pay-as-you-go em reais: OCPU, memória, bloco, archive e saída de dados. Lida em 17/12/2026. Confira antes de cada proposta, porque a OCI muda preços.</td></tr>
+    <tr><td>Preço de tabela</td><td>Cada ativo, pelo valor do tier escolhido. NOC: servidor ou VM e equipamento de rede. SOC: estação, servidor e fonte de log.</td></tr>
+    <tr><td>Desconto por volume</td><td>Progressivo por serviço: cada faixa desconta só os ativos que caem nela. Assim, 101 ativos nunca custam menos que 100.</td></tr>
+    <tr><td>Mínimo do tier</td><td>A mensalidade do serviço nunca fica abaixo do mínimo do tier, mesmo com poucos ativos.</td></tr>
+    <tr><td>Desconto por prazo</td><td>12 meses sem desconto; 24 meses, 5%; 36 meses, 10%.</td></tr>
+    <tr><td>Desconto NOC + SOC</td><td>5% sobre os dois serviços, só quando o cliente leva os dois.</td></tr>
+    <tr><td>Setup</td><td>Mensalidade do serviço vezes o fator do prazo: 12 meses, uma mensalidade; 24 meses, meia; 36 meses, zero.</td></tr>
+    <tr><td>Horas de especialista</td><td>Horas por mês vezes a hora de especialista. Somam na mensalidade e não têm desconto.</td></tr>
+    <tr><td>Piso de negociação</td><td>Mensalidade base menos 5%. É o menor valor de negociação previsto.</td></tr>
+    <tr><td>Total do contrato</td><td>Mensalidade base vezes o prazo, mais o setup.</td></tr>
+    <tr><td>Impostos</td><td>Já estão incluídos no preço. Só são usados na margem.</td></tr>
   </tbody>
 </table>
 
-<h3>O que a página pública mostra e o que foi medido</h3>
-<p>Nem tudo que usamos está publicado em texto. Por isso, separamos o que é fato da página e o que foi medido na calculadora:</p>
+<h2 id="classe">3. O que conta como ativo</h2>
+<p>Cada grupo do inventário NOC tem uma classe de preço, que pode ser trocada por cotação:</p>
 <ul>
-  <li><b>Zabbix Cloud, publicado na página:</b> as faixas e os preços iniciais (US$ 50 a US$ 5.000 por mês), o desconto de 10% no anual e os 10 GB gratuitos. A página não publica preço por GB além dos 10 GB.</li>
-  <li><b>Zabbix Cloud, medido na calculadora:</b> o NVPS segue a conta dispositivos × métricas ÷ intervalo em segundos (ex.: 2.000 × 100 ÷ 300 = 667). Um armazenamento de 200 GB apareceu como US$ 57 por mês. Com um ponto só, essa regra de armazenamento ainda precisa de mais medições.</li>
-  <li><b>Wazuh Cloud, publicado na página:</b> as entradas, o desconto de 8% no anual e a recomendação de archive de 1 ano. A página não mostra preços em lista nem faixas de preço.</li>
-  <li><b>Wazuh Cloud, medido na calculadora:</b> com 100 agentes, 500 EPS, 25 GB e archive de 1 ano, o preço foi de cerca de US$ 609 por mês. Com 1.000 agentes, 4.500 EPS, 300 GB e archive de 1 ano, cerca de US$ 1.763 por mês. Essas combinações foram medidas em 17/12/2026 e podem mudar.</li>
+  <li><b>Servidor ou VM:</b> cobrado pelo preço de servidor do tier.</li>
+  <li><b>Equipamento de rede:</b> cobrado pelo preço de equipamento do tier.</li>
+  <li><b>Não conta no preço:</b> continua no monitoramento e no dimensionamento, mas não é cobrado. Ex.: Wi-Fi ligado a uma controladora que já é contada.</li>
+</ul>
+<p>No SOC, estações, servidores e fontes de log sem agente têm cada um o seu preço.</p>
+
+<h2 id="interno">4. Custo e margem (só interno)</h2>
+<p>Esta parte não muda o preço. Ela mostra se o preço cobre o custo:</p>
+<ul>
+  <li><b>Infraestrutura:</b> dimensionada pelo Zabbix 7.4 e pelo Wazuh 5 e precificada em OCI.</li>
+  <li><b>Time:</b> o custo mensal do time é dividido entre NOC e SOC pela parte de cada um, e depois pela capacidade de atendimento (volume atual dividido pela ocupação).</li>
+  <li><b>Horas de implantação:</b> as horas do tier vezes o custo da hora. Entram só no custo do setup.</li>
+  <li><b>Margem:</b> (receita líquida − custo) ÷ receita líquida, com a receita líquida já descontados os impostos.</li>
+</ul>
+<p class="nota">A margem é um alerta. Abaixo do mínimo, a tela mostra o aviso em vermelho, mas não bloqueia a proposta.</p>
+
+<h2 id="parametros">5. Parâmetros que mandam em cada número</h2>
+<table>
+  <thead><tr><th>Número</th><th>Parâmetro</th></tr></thead>
+  <tbody>
+    <tr><td>Preço de servidor, equipamento e mínimo, por tier</td><td><code>pn_srv_1..3</code>, <code>pn_eq_1..3</code>, <code>pn_min_1..3</code></td></tr>
+    <tr><td>Preço de estação, servidor e fonte de log, por tier</td><td><code>ps_est_1..3</code>, <code>ps_srv_1..3</code>, <code>ps_log_1..3</code>, <code>ps_min_1..3</code></td></tr>
+    <tr><td>Faixas e descontos por volume</td><td><code>vol_lim_1..4</code>, <code>vol_desc_1..4</code></td></tr>
+    <tr><td>Prazo e setup</td><td><code>prz_12/24/36</code>, <code>setup_12/24/36</code></td></tr>
+    <tr><td>Combo, piso e hora de especialista</td><td><code>desc_combo</code>, <code>desc_vend</code>, <code>hora_esp</code></td></tr>
+    <tr><td>Time e ocupação</td><td><code>pool</code>, <code>split</code>, <code>occ</code>, <code>cn</code>, <code>cs</code></td></tr>
+    <tr><td>Custo da hora e horas de implantação</td><td><code>ch</code>, <code>setup_tier_t1..3</code></td></tr>
+    <tr><td>Impostos e margem mínima</td><td><code>tx</code>, <code>margemin</code></td></tr>
+    <tr><td>Monitoramento e infraestrutura</td><td><code>lv0..2</code>, <code>iv</code>, <code>oci_*</code>, <code>wazuh_*</code>, <code>zbx_*</code></td></tr>
+  </tbody>
+</table>
+<p>Os tiers (o que cada um inclui) ficam na tela <a href="/tiers">Tiers e escopo</a>.</p>
+
+<h2 id="pendencias">6. Decisões em aberto</h2>
+<ul>
+  <li><b>Setup:</b> adotada a regra da planilha (mensalidade vezes fator do prazo). A conta de horas por tier vale só para o custo.</li>
+  <li><b>Margem:</b> hoje é alerta. Pode virar bloqueio abaixo do mínimo, se a diretoria decidir.</li>
+  <li><b>Wi-Fi e IoT:</b> a classe padrão do inventário é não contar. Confirmar caso a caso.</li>
 </ul>
 
-<div class="aviso">
-<b>Fontes que ainda precisam de documentação</b>
-<ul>
-  <li>Tabela de eventos indexados por segundo e GB por 90 dias, por tipo de endpoint (servidores 0,25 e 1 GB, estações 0,1 e 0,4 GB, equipamentos de rede 0,5 e 2 GB). Ela estava marcada como fonte no levantamento, mas sem link. Antes de usar com cliente, confirme na documentação do Wazuh 5 e cite o link aqui.</li>
-  <li>Preço de suporte Premium do Wazuh: não medido.</li>
-  <li>Versão do Zabbix: esta documentação usa o 7.4, versão de referência do levantamento.</li>
-</ul>
-</div>
-
-<h2 id="limites">14. Limites do cálculo</h2>
-<div class="aviso">
-<b>Limites do cálculo</b>
-<ul>
-  <li>Em cluster de 2 nós do indexer, a CPU e a RAM ainda são as de um nó. Só o disco é multiplicado pela réplica.</li>
-  <li>Os preços OCI são de lista, e a data de referência deve ser conferida no site da OCI.</li>
-</ul>
-</div>
-<div class="nota">
-Mudou um valor na página <a href="/parametros">Parâmetros</a>? As propostas novas já usam o valor novo. As propostas salvas guardam uma cópia dos parâmetros da época, para a cotação poder ser reproduzida.
-</div>
+<h2 id="validacao">7. Como garantimos que bate com a planilha</h2>
+<p>O teste de paridade (<code>tests/e2e/paridade_planilha.py</code>) abre a tela no navegador e compara cinco cenários com a planilha recalculada: mensalidade, setup e total do contrato. A tolerância é de 50 centavos. Na última execução, os cinco batem.</p>
+<p>Ao mudar a tabela de preços, rode o teste de novo. Se ele falhar, a conta da tela não é mais a da planilha, e a planilha precisa ser atualizada junto.</p>
 </div>
 </body>
 </html>

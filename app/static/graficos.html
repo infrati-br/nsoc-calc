@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gráficos · Calculadora NOC/SOC</title>
+<title>Histórico · Cotação NOC/SOC</title>
 <style>
 :root{--bg:#f6f7f9;--surface:#fff;--text:#14181f;--text-2:#5b6472;--border:#dde2ea;--noc:#0b5ea8;--soc:#7a4fb5;--ok:#1d7a4d;--danger:#b42318;--warn:#9a6700;--grid:#e7ebf1}
 *{box-sizing:border-box}
@@ -13,11 +13,6 @@ header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:s
 h1{font-size:22px;margin:0}
 h2{font-size:18px;margin:30px 0 4px;padding-bottom:6px;border-bottom:2px solid var(--noc)}
 h3{font-size:15px;margin:0 0 6px}
-nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
-nav a{color:var(--noc);text-decoration:none;padding:4px 8px;border-radius:6px}
-nav a:hover{background:#eef5fc}
-nav a[aria-current=page]{background:var(--noc);color:#fff}
-nav .sep{width:1px;height:18px;background:var(--border);margin:0 6px}
 .lead{color:var(--text-2);margin:4px 0 0}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0}
 .kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
@@ -42,22 +37,25 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
 .aviso{border-left:4px solid var(--warn);background:#fff8e6;padding:10px 14px;border-radius:6px;margin:12px 0;font-size:14px}
 a.clicavel{cursor:pointer}
+nav.menu{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--border,#e3e3df);padding:0 0 8px;margin:8px 0 14px}
+nav.menu a{color:var(--text-2,#6b6b65);text-decoration:none;padding:6px 12px;border-radius:8px;font-size:14px}
+nav.menu a:hover{background:var(--surface-2,#f0f0ee);color:var(--text,#1a1a18)}
+nav.menu a[aria-current=page]{background:var(--accent-bg,#e6f1fb);color:var(--accent,#185fa5);font-weight:600}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
   <div>
-    <h1>Gráficos</h1>
+    <h1>Histórico de cotações</h1>
     <p class="lead">Histórico dos orçamentos salvos e detalhe de cada um.</p>
   </div>
-  <nav aria-label="Páginas">
-    <a href="/">Orçamento</a>
-    <a href="/tiers">Tiers</a>
-    <a href="/parametros">Parâmetros</a>
-    <span class="sep" aria-hidden="true"></span>
-    <a href="/graficos" aria-current="page">Gráficos</a>
-    <a href="/documentacao">Documentação</a>
+  <nav class="menu" aria-label="Telas do sistema">
+    <a href="/">Nova cotação</a>
+    <a href="/tiers">Tiers e escopo</a>
+    <a href="/parametros">Preços e parâmetros</a>
+    <a href="/graficos" aria-current="page">Histórico</a>
+    <a href="/documentacao">Como funciona</a>
   </nav>
 </header>
 
