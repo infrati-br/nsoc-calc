@@ -55,6 +55,7 @@ nav.menu a[aria-current=page]{background:var(--accent-bg,#e6f1fb);color:var(--ac
   <li><a href="#parametros">Parâmetros que mandam em cada número</a></li>
   <li><a href="#pendencias">Decisões em aberto</a></li>
   <li><a href="#validacao">Como garantimos que bate com a planilha</a></li>
+  <li><a href="#salvas">Propostas salvas e arquivos</a></li>
 </ol>
 </div>
 
@@ -132,6 +133,21 @@ nav.menu a[aria-current=page]{background:var(--accent-bg,#e6f1fb);color:var(--ac
 <h2 id="validacao">7. Como garantimos que bate com a planilha</h2>
 <p>O teste de paridade (<code>tests/e2e/paridade_planilha.py</code>) abre a tela no navegador e compara cinco cenários com a planilha recalculada: mensalidade, setup e total do contrato. A tolerância é de 50 centavos. Na última execução, os cinco batem.</p>
 <p>Ao mudar a tabela de preços, rode o teste de novo. Se ele falhar, a conta da tela não é mais a da planilha, e a planilha precisa ser atualizada junto.</p>
+
+<h2 id="salvas">8. Propostas salvas e arquivos</h2>
+<p>A página <b>Propostas</b> lista todas as cotações salvas, com mensalidade, total do contrato e margem. Cada linha tem três ações:</p>
+<ul>
+  <li><b>Ver:</b> abre a proposta numa janela, sem sair da página e sem alterar nada. Mostra os valores como foram salvos, a composição, o dimensionamento e a margem interna.</li>
+  <li><b>Editar:</b> só esta ação abre a proposta na calculadora. Ao salvar de novo, nasce uma cotação nova; a original fica como está.</li>
+  <li><b>Remover:</b> pede confirmação e apaga a cotação. Não pode ser desfeito. A exclusão fica registrada na auditoria.</li>
+</ul>
+<p>Dentro da janela de cada proposta há também:</p>
+<ul>
+  <li><b>Imprimir PDF (cliente):</b> abre a folha da proposta, sem custo nem margem. No diálogo de impressão, escolha <i>Salvar como PDF</i>.</li>
+  <li><b>Imprimir PDF (interno):</b> a mesma folha, com o detalhamento de custo e margem. Não entregue ao cliente.</li>
+  <li><b>Excel cliente</b> e <b>Excel interno</b>: a planilha editável, com as mesmas informações. Os totais são fórmulas, então é possível ajustar a composição no arquivo. O Excel interno traz também o dimensionamento, o custo, a margem e os parâmetros usados.</li>
+</ul>
+<p>A impressão e os arquivos usam os valores salvos na cotação. Eles não recalculam com os parâmetros atuais. Por isso, uma proposta antiga continua mostrando o preço que foi combinado com o cliente, mesmo depois de a tabela mudar.</p>
 </div>
 </body>
 </html>

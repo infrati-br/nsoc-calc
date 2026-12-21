@@ -30,13 +30,31 @@ td.acoes a:hover{text-decoration:underline}
 .vazio{color:var(--text-2);padding:24px 0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .nota{border-left:4px solid var(--accent);background:#eef5fc;padding:10px 14px;border-radius:6px;margin:16px 0;font-size:14px}
+.modal[hidden]{display:none}
+.modal{position:fixed;inset:0;background:rgba(15,23,32,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.caixa{background:#fff;border-radius:12px;max-width:760px;width:100%;max-height:90vh;overflow:auto;padding:18px 22px;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+.cab{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.cab h2{font-size:19px;margin:0}
+.fechar{background:none;border:0;font-size:26px;line-height:1;cursor:pointer;color:var(--text-2);padding:0 6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.kpi{border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.kpi span{display:block;font-size:12px;color:var(--text-2)}
+.kpi b{font-size:17px}
+.caixa h3{font-size:15px;margin:18px 0 6px}
+.acoes-modal{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
+.btn{font:inherit;font-size:14px;padding:7px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--accent);text-decoration:none;cursor:pointer}
+.btn.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.perigo{color:var(--danger)}
+button.link{font:inherit;font-size:14px;background:none;border:0;color:var(--accent);cursor:pointer;padding:0;margin-right:12px}
+button.link:hover{text-decoration:underline}
+button.link.perigo{color:var(--danger)}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
   <h1>Propostas salvas</h1>
-  <p class="lead">Cada cotação salva aparece aqui. Abra para revisar na calculadora ou exporte para Excel.</p>
+  <p class="lead">Ver mostra a proposta sem alterar nada. Só Editar abre a calculadora.</p>
   <nav class="menu" aria-label="Telas do sistema">
     <a href="/">Nova cotação</a>
     <a href="/propostas" aria-current="page">Propostas</a>
@@ -55,7 +73,15 @@ td.acoes a:hover{text-decoration:underline}
 
 <div id="lista"><p class="vazio">Carregando propostas…</p></div>
 
-<p class="nota">Excel <b>cliente</b>: resumo, composição de preço e escopo, sem custo nem margem. Excel <b>interno</b>: acrescenta dimensionamento, custo, margem e os parâmetros usados. Os totais são fórmulas, então você pode editar a composição no arquivo.</p>
+<p class="nota">Excel <b>cliente</b>: resumo, composição de preço e escopo, sem custo nem margem. Excel <b>interno</b>: acrescenta dimensionamento, custo, margem e os parâmetros usados. Os totais são fórmulas, então você pode editar a composição no arquivo. Imprimir PDF abre a folha pronta; escolha "Salvar como PDF" no diálogo do navegador.</p>
+</div>
+
+<div id="modal" class="modal" hidden>
+  <div class="caixa" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+    <div class="cab"><h2 id="modalTitulo"></h2><button type="button" class="fechar" id="fechar" aria-label="Fechar">×</button></div>
+    <div id="modalCorpo"></div>
+    <div class="acoes-modal" id="modalAcoes"></div>
+  </div>
 </div>
 
 <script>
@@ -91,9 +117,9 @@ function render(){
         '<td class="n'+(margem!=null&&margem<0?' neg':'')+'">'+(margem==null?'—':pc(margem))+'</td>'+
         '<td>'+esc(dataHora(p.criado_em))+'</td>'+
         '<td class="acoes">'+
-          '<a href="/?proposta='+encodeURIComponent(p.id)+'">Abrir</a>'+
-          '<a href="/api/propostas/'+encodeURIComponent(p.id)+'/xlsx?modo=cliente">Excel cliente</a>'+
-          '<a href="/api/propostas/'+encodeURIComponent(p.id)+'/xlsx?modo=interno">Excel interno</a>'+
+          '<button type="button" class="link" data-ver="'+esc(p.id)+'">Ver</button>'+
+          '<a href="/?proposta='+encodeURIComponent(p.id)+'">Editar</a>'+
+          '<button type="button" class="link perigo" data-remover="'+esc(p.id)+'">Remover</button>'+
         '</td></tr>';
     }).join('')+'</tbody></table>';
 }
@@ -114,6 +140,68 @@ async function carregar(){
   }
 }
 
+const num=(x,c)=>x==null||isNaN(x)?'—':Number(x).toLocaleString('pt-BR',{minimumFractionDigits:c,maximumFractionDigits:c});
+const kpi=(rotulo,valor)=>'<div class="kpi"><span>'+rotulo+'</span><b>'+valor+'</b></div>';
+const modal=document.getElementById('modal');
+
+function abrirModal(id){
+  const p=PROPOSTAS.find(x=>String(x.id)===String(id));
+  if(!p)return;
+  const r=p.res||{}, s=p.servico, temN=s!=='soc', temS=s!=='noc';
+  document.getElementById('modalTitulo').textContent='Proposta #'+p.id+' · '+(p.cliente||'');
+  const linhas=[
+    temN&&['NOC, monitoramento (Zabbix)',r.mensal_noc,r.setup_noc],
+    temS&&['SOC, segurança (Wazuh)',r.mensal_soc,r.setup_soc],
+    r.horas_mes>0&&['Horas de especialista, por mês',r.horas_mes,null]
+  ].filter(Boolean).map(x=>'<tr><td>'+esc(x[0])+'</td><td class="n">'+brl(x[1])+'</td><td class="n">'+(x[2]==null?'—':brl(x[2]))+'</td></tr>').join('');
+  document.getElementById('modalCorpo').innerHTML=
+    '<p class="lead">'+esc(SERV[s]||s)+' · '+esc(r.meses||'')+' meses · salva em '+esc(dataHora(p.criado_em))+'</p>'+
+    '<div class="kpis">'+kpi('Mensalidade, por mês',brl(r.mensalidade))+kpi('Setup, uma vez',brl(r.setup))+kpi('Total do contrato',brl(r.tcv))+kpi('Piso de negociação',brl(r.piso))+'</div>'+
+    '<h3>Composição de preço</h3>'+
+    '<table><thead><tr><th>Serviço</th><th class="n">Mensalidade</th><th class="n">Setup</th></tr></thead><tbody>'+linhas+'</tbody></table>'+
+    '<h3>Dimensionamento</h3><table><tbody>'+
+      (temN?'<tr><td>Itens monitorados (NOC)</td><td class="n">'+num(r.dispositivos,0)+'</td></tr><tr><td>Faixa do Zabbix</td><td class="n">'+esc(r.faixa_zabbix||'—')+'</td></tr>':'')+
+      (temS?'<tr><td>Volume SOC (EPS)</td><td class="n">'+num(r.eps,1)+'</td></tr>':'')+
+    '</tbody></table>'+
+    '<p class="nota" style="margin-top:14px">Margem interna: <b'+(r.margem!=null&&r.margem<0?' class="neg"':'')+'>'+(r.margem==null?'—':pc(r.margem))+'</b>. Esse número não aparece na versão para o cliente.</p>';
+  document.getElementById('modalAcoes').innerHTML=
+    '<a class="btn pri" href="/?proposta='+encodeURIComponent(p.id)+'">Editar na calculadora</a>'+
+    '<a class="btn" href="/?imprimir='+encodeURIComponent(p.id)+'&amp;modo=exec" target="_blank" rel="noopener">Imprimir PDF (cliente)</a>'+
+    '<a class="btn" href="/?imprimir='+encodeURIComponent(p.id)+'&amp;modo=full" target="_blank" rel="noopener">Imprimir PDF (interno)</a>'+
+    '<a class="btn" href="/api/propostas/'+encodeURIComponent(p.id)+'/xlsx?modo=cliente">Excel cliente</a>'+
+    '<a class="btn" href="/api/propostas/'+encodeURIComponent(p.id)+'/xlsx?modo=interno">Excel interno</a>'+
+    '<button type="button" class="btn perigo" data-remover="'+esc(p.id)+'">Remover</button>';
+  modal.hidden=false;
+  document.getElementById('fechar').focus();
+}
+function fecharModal(){modal.hidden=true}
+
+async function removerProposta(id){
+  const p=PROPOSTAS.find(x=>String(x.id)===String(id));
+  const nome=p?'#'+p.id+' ('+(p.cliente||'')+')':'#'+id;
+  if(!confirm('Remover a cotação '+nome+'? Isso não pode ser desfeito.'))return;
+  try{
+    const r=await fetch('/api/propostas/'+encodeURIComponent(id),{method:'DELETE',headers:{'X-Requested-With':'calc'}});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.erro||'Falha ao remover');
+    PROPOSTAS=PROPOSTAS.filter(x=>String(x.id)!==String(id));
+    fecharModal();
+    render();
+  }catch(err){
+    alert('Não foi possível remover: '+err.message);
+  }
+}
+
+document.getElementById('lista').addEventListener('click',e=>{
+  const v=e.target.closest('[data-ver]'); if(v){abrirModal(v.dataset.ver);return}
+  const rm=e.target.closest('[data-remover]'); if(rm)removerProposta(rm.dataset.remover);
+});
+document.getElementById('modalAcoes').addEventListener('click',e=>{
+  const rm=e.target.closest('[data-remover]'); if(rm)removerProposta(rm.dataset.remover);
+});
+document.getElementById('fechar').addEventListener('click',fecharModal);
+modal.addEventListener('click',e=>{if(e.target===modal)fecharModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)fecharModal()});
 document.getElementById('busca').addEventListener('input',render);
 carregar();
 </script>
