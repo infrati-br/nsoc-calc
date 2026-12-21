@@ -551,11 +551,17 @@ function calc(){
 
   LAST={entrada:{servico:svc,cliente:el('cliente').value,meses:mo,localidades:loc,dispositivos:det,
     agentes:wdet,archive_meses:arm,nos_indexer:g('rep')},
+    // Serviço não contratado vai como null: a proposta mostra "—" em vez de custo ou preço zerado.
     resultado:{dispositivos:hosts,metricas:metrics,nvps:+nvps.toFixed(2),eps:+epsC.toFixed(1),
-      faixa_zabbix:zt[1],infra_noc:+nInf.toFixed(2),infra_soc:+sInf.toFixed(2),
-      time_noc:+nOp.toFixed(2),time_soc:+sOp.toFixed(2),custo_por_nvps:+cNv.toFixed(4),custo_por_eps:+cEp.toFixed(4),
+      faixa_zabbix:zt[1],
+      infra_noc:nOn?+nInf.toFixed(2):null,infra_soc:sOn?+sInf.toFixed(2):null,
+      time_noc:nOn?+nOp.toFixed(2):null,time_soc:sOn?+sOp.toFixed(2):null,
+      custo_por_nvps:+cNv.toFixed(4),custo_por_eps:+cEp.toFixed(4),
       desconto_noc:dN[0],desconto_soc:dS[0],mensalidade:+P1.toFixed(2),setup:+su.toFixed(2),
-      tcv:+tcv.toFixed(2),margem:+marg.toFixed(2),meses:mo,mensal_noc:+N.m[3].toFixed(2),mensal_soc:+S.m[3].toFixed(2),setup_noc:+N.s[3].toFixed(2),setup_soc:+S.s[3].toFixed(2),desc_noc_brl:+N.d.toFixed(2),desc_soc_brl:+S.d.toFixed(2)}};
+      tcv:+tcv.toFixed(2),margem:+marg.toFixed(2),margem_minima:g('margemin'),meses:mo,
+      mensal_noc:nOn?+N.m[3].toFixed(2):null,mensal_soc:sOn?+S.m[3].toFixed(2):null,
+      setup_noc:nOn?+N.s[3].toFixed(2):null,setup_soc:sOn?+S.s[3].toFixed(2):null,
+      desc_noc_brl:nOn?+N.d.toFixed(2):null,desc_soc_brl:sOn?+S.d.toFixed(2):null}};
 }
 
 document.addEventListener('input',e=>{if(e.target.matches('input,select'))calc()});
@@ -637,6 +643,8 @@ function folha(d,modo){
       '<tr><td>Setup, uma vez</td><td class="n">'+vv(d.setup_noc)+'</td><td class="n">'+vv(d.setup_soc)+'</td><td class="n">'+vv(d.setup)+'</td></tr>'+
       '<tr class="tot"><td>Margem sobre a receita líquida</td><td></td><td></td><td class="n">'+(d.margem==null?'—':pc(d.margem))+'</td></tr>'+
     '</tbody></table>'+
+    (d.margem!=null&&d.margem_minima!=null&&d.margem<d.margem_minima?
+      '<p class="aviso"><b>Margem de '+pc(d.margem)+' abaixo do mínimo de '+pc(d.margem_minima)+'.</b> Esta proposta precisa de aprovação da diretoria antes de ir ao cliente.</p>':'')+
     '<p class="aviso">Versão completa para uso interno. Não entregue ao cliente.</p>';
   }
   h+='<div class="rod">Valores em reais (R$). '+(exec?'Visão executiva: resumo comercial sem custos internos.':'Versão completa com custos e margem.')+

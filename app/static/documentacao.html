@@ -141,6 +141,7 @@ custo do time do cliente, SOC = EPS do cliente × custo por EPS</pre>
 <h3>Custo do setup</h3>
 <pre>setup (custo) = horas de setup × custo da hora de setup (ch)</pre>
 <p>As horas do setup do NOC incluem as horas dos proxies. Base do setup: <code>hn</code> (NOC) e <code>hs</code> (SOC).</p>
+<p><b>Atenção:</b> as horas são campos digitados na tela, em "Horas de setup base". A calculadora não tem seletor de tier: o nome "Tier 1, 2 ou 3" que aparece em propostas antigas é só um rótulo e não altera o preço nem o setup.</p>
 <h3>Preço da infraestrutura, do time e do setup</h3>
 <pre>preço infra = custo infra × (1 + markup infra) ÷ (1 − impostos)
 preço time  = custo time  × (1 + markup time)  ÷ (1 − impostos)
@@ -150,11 +151,13 @@ preço setup = custo setup × (1 + markup setup) ÷ (1 − impostos)</pre>
 <pre>subtotal = preço infra + preço time
 desconto por volume = subtotal × desconto da faixa
 mensalidade = subtotal − desconto por volume</pre>
+<p>A faixa de desconto é escolhida pelo volume do próprio serviço: NVPS para o NOC e EPS para o SOC. O desconto vale sobre o subtotal inteiro do serviço, e não ativo a ativo. Por isso o preço médio por dispositivo muda quando o volume muda de faixa, mesmo sem alterar a quantidade.</p>
 <h3>Valor total do contrato</h3>
 <pre>mensalidade total = mensalidade NOC + mensalidade SOC
 setup total = setup NOC + setup SOC
 valor total do contrato = mensalidade total × meses do contrato + setup total</pre>
-<p>Prazo do contrato é o parâmetro <code>mo</code>, em meses.</p>
+<p>Prazo do contrato é o parâmetro <code>mo</code>, em meses. Ele define o valor total, mas <b>não há desconto por prazo</b> no cálculo atual: a mensalidade é a mesma em 12, 24 ou 36 meses.</p>
+<p>Um serviço não contratado (por exemplo, só NOC) aparece como "—" na proposta e não entra em nenhum total.</p>
 
 <h2 id="margem">7. Margem e markup</h2>
 <p>Markup e margem são coisas diferentes, e a diferença precisa ficar clara para o vendedor:</p>
@@ -163,7 +166,8 @@ exemplo: markup de 40% = 40 ÷ 140 = 28,6% de margem</pre>
 <pre>receita líquida = valor total do contrato × (1 − impostos)
 custo total     = custo mensal (infra + time) × meses + custo do setup
 margem          = (receita líquida − custo total) ÷ receita líquida</pre>
-<p>A margem é calculada sobre a receita líquida, depois dos impostos. Se ficar abaixo do mínimo (<code>margemin</code>), o painel mostra em vermelho.</p>
+<p>A margem é calculada sobre a receita líquida, depois dos impostos. Se ficar abaixo do mínimo (<code>margemin</code>), o painel mostra em vermelho e a versão interna da proposta traz um aviso de que é preciso aprovação da diretoria. O aviso não bloqueia a geração do PDF.</p>
+<p>A margem final é diferente do markup. Com markup de 40% sobre infraestrutura e time, a margem final fica abaixo dos 28,6% do exemplo acima, porque entram o imposto sobre o preço, o desconto por volume e o custo do time proporcional ao volume.</p>
 
 <h2 id="tabelas">8. Tabelas de referência</h2>
 <h3>Zabbix Cloud (faixas de mercado)</h3>
