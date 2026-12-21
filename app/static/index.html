@@ -431,7 +431,7 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
     <div class="card" data-svc-bloco="noc">
       <div class="acc" style="background:var(--noc)"></div>
       <h2>Infraestrutura NOC (Zabbix 7.4)</h2>
-      <p class="sub">Faixa pela quantidade de métricas; disco pela fórmula de 90 bytes por valor guardado. Na OCI x86, 1 OCPU equivale a 2 vCPU.</p>
+      <p class="sub">Faixa pela quantidade de métricas. Disco pela fórmula da Zabbix: histórico e tendências a 90 bytes cada, mais eventos a 330 bytes cada, pelo tempo configurado em Parâmetros. Na OCI x86, 1 OCPU equivale a 2 vCPU.</p>
       <div id="dimN"><table><thead><tr><th class="esq">Item</th><th>Quantidade</th><th>Custo OCI / mês</th></tr></thead><tbody>
         <tr><td class="esq">Métricas monitoradas</td><td id="z_m"></td><td></td></tr>
         <tr><td class="esq">Faixa do fabricante</td><td id="z_t" colspan="2" style="text-align:right"></td></tr>
@@ -446,7 +446,7 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
     <div class="card" data-svc-bloco="soc">
       <div class="acc" style="background:var(--soc)"></div>
       <h2>Infraestrutura SOC (Wazuh 5)</h2>
-      <p class="sub">Disco pelos eventos indexados de cada fonte, mais 40 GB por categoria e 1 GB de CTI, com folga de 1,5 vez.</p>
+      <p class="sub">Disco pelos eventos indexados de cada fonte. Estações e servidores dividem uma categoria; syslog e API têm outra. Cada categoria usa 40 GB, somados 1 GB de CTI, com folga de 1,5 vez e 50 GB fixos de sistema e pacotes. Os valores estão em Parâmetros.</p>
       <div id="dimS"><table><thead><tr><th class="esq">Item</th><th>Quantidade</th><th>Custo OCI / mês</th></tr></thead><tbody>
         <tr><td class="esq">Agentes e eventos indexados</td><td id="w_a" colspan="2" style="text-align:right"></td></tr>
         <tr><td class="esq">Porte do indexer</td><td id="w_t" colspan="2" style="text-align:right"></td></tr>
@@ -622,7 +622,9 @@ function calc(){
   const nvps=metrics/iv;
   const zt=ZT.find(t=>metrics<=t[0])||ZT[ZT.length-1];
   const zHist=nvps*86400*pv('hdz')*pv('zbx_bytes_valor')/1e9, zTr=metrics*24*365*pv('tdy')*pv('zbx_bytes_trend')/1e9;
-  const zDisk=zHist+zTr, zBk=zDisk*pv('bkp')/100, zCpu=zt[2]/pv('oci_vcpu_por_ocpu'), zRam=zt[3];
+  // eventos: dias x eventos/s x 86400 x (bytes por evento + tags x bytes por tag); so existem com metricas
+  const zEvt=metrics>0?pv('zbx_dias_eventos')*pv('zbx_eventos_seg')*86400*(pv('zbx_bytes_evento')+pv('zbx_tags_evento')*pv('zbx_bytes_tag'))/1e9:0;
+  const zDisk=zHist+zTr+zEvt, zBk=zDisk*pv('bkp')/100, zCpu=zt[2]/pv('oci_vcpu_por_ocpu'), zRam=zt[3];
   const oc=pv('oci_cpu'), orm=pv('oci_ram'), obl=pv('oci_blk'), oar=pv('oci_arc');
   const zc=[zCpu*oc, zRam*orm, zDisk*obl, zBk*oar], nInf=zc[0]+zc[1]+zc[2]+zc[3];
   el('proxOut').value=int(loc)+' proxy(ies) · R$ 0,00 de infraestrutura';
@@ -630,9 +632,14 @@ function calc(){
   // ----- SOC: fontes de dados (tres quantidades da planilha) -----
   const est=inp('wa0'), srvS=inp('wa1'), logS=inp('wa2');
   const ag=est+srvS+logS;
-  let fps=0, g90=0, cats=0, wdet=[];
-  W.forEach((w,i)=>{const a=inp('wa'+i);fps+=a*w[2];g90+=a*w[3];if(a>0){cats++;wdet.push({tipo:w[0],agentes:a})}});
-  const wData=(g90*pv('wret')/90+cats*pv('wazuh_gb_categoria')+pv('wazuh_gb_cti'))*rep, wDisk=wData*pv('wazuh_fator_disco');
+  // categoria do indexer: estacoes e servidores dividem a system-activity; syslog/API tem a sua (w[4])
+  let fps=0, g90=0, wdet=[];
+  const categorias=new Set();
+  W.forEach((w,i)=>{const a=inp('wa'+i);fps+=a*w[2];g90+=a*w[3];if(a>0){categorias.add(w[4]||w[0]);wdet.push({tipo:w[0],agentes:a})}});
+  const cats=categorias.size;
+  const wData=(g90*pv('wret')/90+cats*pv('wazuh_gb_categoria')+pv('wazuh_gb_cti'))*rep;
+  // disco = 1,5 x dados do indexer + espaco fixo do sistema e pacotes (50 GB); so existe com agentes
+  const wDisk=ag>0?wData*pv('wazuh_fator_disco')+pv('wazuh_gb_sistema'):0;
   const aio=ag<=pv('wazuh_aio_limite'), wCpu=(aio?pv('wazuh_vcpu_min'):pv('wazuh_vcpu_rec'))/pv('oci_vcpu_por_ocpu'), wRam=aio?pv('wazuh_ram_min'):pv('wazuh_ram_rec');
   const epsC=ag*pv('epa');
   const arGB=arm?epsC*pv('dias_por_mes')*86400*pv('evb')*(pv('cmp')/100)/1e9*arm:0;

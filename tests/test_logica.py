@@ -138,8 +138,9 @@ def test_zabbix_hw_precisa_de_limites_crescentes():
 
 
 def test_wazuh_e_zabbix_cloud_validam_tipos():
-    assert v.tabela_para_gravar("wazuh_endpoints", [["Windows", 45, 0.5, 2]])
-    _recusa(v.tabela_para_gravar, "wazuh_endpoints", [["Windows", True, 0.5, 2]])  # bool nao e numero
+    _recusa(v.tabela_para_gravar, "wazuh_endpoints", [["Windows", 45, 0.5, 2]])  # falta a categoria
+    assert v.tabela_para_gravar("wazuh_endpoints", [["Windows", 45, 0.5, 2, "sistema"]])
+    _recusa(v.tabela_para_gravar, "wazuh_endpoints", [["Windows", True, 0.5, 2, "sistema"]])  # bool nao e numero
     assert v.tabela_para_gravar("zabbix_cloud", [[50, "Nano", 10]])
     _recusa(v.tabela_para_gravar, "zabbix_cloud", [[50, "Nano", -10]])
 

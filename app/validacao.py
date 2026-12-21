@@ -116,11 +116,12 @@ def _inventario(linhas):
 
 def _wazuh(linhas):
     for l in linhas:
-        _linha(l, 4, "endpoints Wazuh")
+        _linha(l, 5, "endpoints Wazuh")
         _txt(l[0], "tipo de endpoint", 80)
         _num(l[1], "agentes", 0, 100000)
         _num(l[2], "eventos indexados por segundo", 0, 1000)
         _num(l[3], "GB por 90 dias", 0, 10000)
+        _txt(l[4], "categoria no indexer", 40)
 
 
 def _zabbix_hw(linhas):
