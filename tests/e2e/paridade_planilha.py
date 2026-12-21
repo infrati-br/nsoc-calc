@@ -49,7 +49,8 @@ def banco():
     c.row_factory = sqlite3.Row
     for f in ["schema.sql", "seed.sql", "migrations/002_parametrizacao.sql",
               "migrations/003_textos_neutros.sql", "migrations/004_tiers_setup.sql",
-              "migrations/005_eventos_indexados.sql", "migrations/006_planilha.sql"]:
+              "migrations/005_eventos_indexados.sql", "migrations/006_planilha.sql",
+              "migrations/007_iot_ping.sql"]:
         c.executescript(open(os.path.join(RAIZ, f), encoding="utf-8").read())
     return c
 

@@ -108,8 +108,8 @@ def _inventario(linhas):
         if not isinstance(l[1], str) or len(l[1]) > 200:
             raise ErroHttp(400, "Descrição do grupo inválida.")
         _num(l[2], "quantidade", 0, 100000)
-        if l[3] not in (0, 1, 2):
-            raise ErroHttp(400, "Complexidade deve ser 0 (Simples), 1 (Médio) ou 2 (Complexo).")
+        if l[3] not in (0, 1, 2, 3):
+            raise ErroHttp(400, "Complexidade deve ser 0 (Simples), 1 (Médio), 2 (Complexo) ou 3 (IoT: ping e porta).")
         if l[4] not in (0, 1, 2):
             raise ErroHttp(400, "Classe no preço deve ser 0 (servidor), 1 (equipamento de rede) ou 2 (não conta).")
 

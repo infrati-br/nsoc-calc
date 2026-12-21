@@ -448,7 +448,7 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
 let T=[], W=[], ZT=[], CT=[];
 let MATRIZ={noc:[],soc:[]}, ADDS={noc:[],soc:[]};
 let PAR={}, LAST={}, PASSO=1, svc='both';
-const OPC_COMPL=['Simples','Médio','Complexo'];
+const OPC_COMPL=['Simples','Médio','Complexo','IoT: ping e porta'];
 const OPC_CLASSE=['Servidor ou VM','Equipamento de rede','Não conta no preço'];
 const el=id=>document.getElementById(id);
 const pv=k=>PAR[k]!==undefined?Number(PAR[k].valor):0;
@@ -579,10 +579,10 @@ function calc(){
   set('tsResumo',MATRIZ.soc.length?resumoTier('soc',tS):'');
 
   // ----- NOC: inventario, metricas e quantidades que entram no preco -----
-  const lv=[pv('lv0'),pv('lv1'),pv('lv2')], iv=Math.max(1,pv('iv'));
+  const lv=[pv('lv0'),pv('lv1'),pv('lv2'),pv('lv3')], iv=Math.max(1,pv('iv'));
   let hosts=0, metrics=0, srv=0, eq=0, nao=0, det=[];
   T.forEach((t,i)=>{
-    const q=inp('q'+i), n=Math.min(2,sel('l'+i,0)), c=sel('c'+i,2);
+    const q=inp('q'+i), n=Math.min(3,sel('l'+i,0)), c=sel('c'+i,2);
     hosts+=q; metrics+=q*lv[n];
     if(c===0)srv+=q; else if(c===1)eq+=q; else nao+=q;
     if(q>0)det.push({grupo:t[0],qtd:q,nivel:OPC_COMPL[n],classe:c});

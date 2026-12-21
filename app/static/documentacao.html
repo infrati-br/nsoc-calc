@@ -90,6 +90,7 @@ nav.menu a[aria-current=page]{background:var(--accent-bg,#e6f1fb);color:var(--ac
   <li><b>Equipamento de rede:</b> cobrado pelo preço de equipamento do tier.</li>
   <li><b>Não conta no preço:</b> continua no monitoramento e no dimensionamento, mas não é cobrado. Ex.: Wi-Fi ligado a uma controladora que já é contada.</li>
 </ul>
+<p><b>IoT e dispositivos conectados</b> (impressoras, CFTV, controle de acesso, catracas, sensores) vêm como não contam no preço. Esses dispositivos têm pouco dado para monitorar: a verificação é um ping e um teste de porta, com abertura e fechamento da conexão. Não há regras de alerta para eles. Por isso o nível de complexidade é próprio, com 2 métricas por dispositivo (parâmetro <code>lv3</code>).</p>
 <p>No SOC, estações, servidores e fontes de log sem agente têm cada um o seu preço.</p>
 
 <h2 id="interno">4. Custo e margem (só interno)</h2>
@@ -114,7 +115,7 @@ nav.menu a[aria-current=page]{background:var(--accent-bg,#e6f1fb);color:var(--ac
     <tr><td>Time e ocupação</td><td><code>pool</code>, <code>split</code>, <code>occ</code>, <code>cn</code>, <code>cs</code></td></tr>
     <tr><td>Custo da hora e horas de implantação</td><td><code>ch</code>, <code>setup_tier_t1..3</code></td></tr>
     <tr><td>Impostos e margem mínima</td><td><code>tx</code>, <code>margemin</code></td></tr>
-    <tr><td>Monitoramento e infraestrutura</td><td><code>lv0..2</code>, <code>iv</code>, <code>oci_*</code>, <code>wazuh_*</code>, <code>zbx_*</code></td></tr>
+    <tr><td>Monitoramento e infraestrutura</td><td><code>lv0..3</code>, <code>iv</code>, <code>oci_*</code>, <code>wazuh_*</code>, <code>zbx_*</code></td></tr>
   </tbody>
 </table>
 <p>Os tiers (o que cada um inclui) ficam na tela <a href="/tiers">Tiers e escopo</a>.</p>
