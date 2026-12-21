@@ -8,10 +8,11 @@ Versão Python da calculadora de precificação NOC (Zabbix) e SOC (Wazuh). Usa 
 app/
   web.py        rotas Flask (mesmas da versão Worker)
   d1.py         cliente do D1 pela API REST
+  acesso.py     valida o JWT do Cloudflare Access em cada requisição
   validacao.py  regras de entrada, sem banco e sem rede
   config.py     variáveis de ambiente
   static/       página e logotipo
-tests/          123 testes unitários e de segurança (pytest); e2e em tests/e2e (ver abaixo)
+tests/          134 testes unitários e de segurança (pytest), inclusive a validação do token do Access; e2e em tests/e2e (ver abaixo)
 schema.sql      estrutura do banco (referência)
 seed.sql        parâmetros iniciais (referência; sem chaves antigas)
 migrations/     alterações do banco, em ordem: 002 a 009
@@ -43,7 +44,7 @@ curl http://localhost:8090/api/saude   # deve responder {"ok":true,...}
 
 ## Como a equipe acessa
 
-O login é feito pelo **Cloudflare Access**, na frente do túnel. A aplicação publica a porta 8090 do host em todas as interfaces (porta interna do container: 8000), e o caminho recomendado é o **Cloudflare Tunnel (cloudflared)**, apontando para `http://10.0.1.100:8090`, com o nome `calc.infrati.cloud`. Quem fez cada alteração é lido do cabeçalho `Cf-Access-Authenticated-User-Email`, que o Access envia. **Importante:** a aplicação não confere o token do Access. Como a porta 8090 está em todas as interfaces, qualquer host da rede interna que a alcance passa direto pela aplicação, sem login. Restrinja essa porta no firewall do servidor para aceitar só o tráfego do cloudflared.
+O login é feito pelo **Cloudflare Access**, na frente do túnel. A aplicação publica a porta 8090 do host em todas as interfaces (porta interna do container: 8000), e o caminho recomendado é o **Cloudflare Tunnel (cloudflared)**, apontando para `http://10.0.1.100:8090`, com o nome `calc.infrati.cloud`. A aplicação confere, em cada requisição, o JWT que o Access envia no cabeçalho `Cf-Access-Jwt-Assertion` (ou no cookie `CF_Authorization`): assinatura com as chaves do time, AUD da aplicação e emissor do time. Quem fez cada alteração é o e-mail desse token. Sem token válido, a resposta é 401. As variáveis `CF_ACCESS_TEAM_DOMAIN` e `CF_ACCESS_AUD` estão no `.env`; o compose não sobe sem elas. A porta 8090 segue publicada em todas as interfaces, como hoje. Quem a alcança sem o token do Access recebe 401 em qualquer rota, exceto `/api/saude`, que o healthcheck usa.
 
 ## Testes
 

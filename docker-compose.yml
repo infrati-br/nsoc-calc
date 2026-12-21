@@ -4,6 +4,10 @@ services:
     image: infrati/calc-noc-soc:1.1.0
     container_name: calc-noc-soc
     env_file: .env
+    environment:
+      # Obrigatorias: sem elas o compose nao sobe, e a app nao aceita requisicao sem o token do Access.
+      CF_ACCESS_TEAM_DOMAIN: ${CF_ACCESS_TEAM_DOMAIN:?defina CF_ACCESS_TEAM_DOMAIN no .env}
+      CF_ACCESS_AUD: ${CF_ACCESS_AUD:?defina CF_ACCESS_AUD no .env}
     ports:
       - "8090:8000"
     restart: unless-stopped

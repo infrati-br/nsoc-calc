@@ -7,6 +7,7 @@ import os
 from flask import Flask, Response, g, jsonify, request
 from werkzeug.exceptions import HTTPException
 
+from . import acesso
 from . import exportacao
 from . import validacao as v
 from .config import Config
@@ -71,12 +72,28 @@ def create_app(config: Config | None = None, banco=None) -> Flask:
         except Exception:
             raise ErroHttp(400, "JSON invalido.")
 
+    validar_acesso = bool(cfg.cf_access_team and cfg.cf_access_aud)
+    if not validar_acesso:
+        log.warning("CF_ACCESS_TEAM_DOMAIN e CF_ACCESS_AUD nao definidos: o token do Access NAO e validado")
+
     @app.before_request
     def autenticar():
         if request.path == "/api/saude" and request.method == "GET":
             return None
-        # Quem fez a alteracao: e-mail que o Cloudflare Access envia. Sem AUD.
-        g.usuario = request.headers.get("Cf-Access-Authenticated-User-Email") or "desconhecido"
+        if not validar_acesso:
+            # Sem configuracao (desenvolvimento e testes): usa o cabecalho, sem validar.
+            g.usuario = request.headers.get("Cf-Access-Authenticated-User-Email") or "desconhecido"
+            return None
+        token = request.headers.get("Cf-Access-Jwt-Assertion") or request.cookies.get("CF_Authorization")
+        if not token:
+            raise ErroHttp(401, "Acesso negado: entre pelo Cloudflare Access.")
+        try:
+            declaracoes = acesso.validar(token, cfg.cf_access_team, cfg.cf_access_aud)
+        except Exception as e:
+            log.warning("token do Access recusado: %s", type(e).__name__)
+            raise ErroHttp(401, "Acesso negado: token do Cloudflare Access invalido.")
+        # Quem fez a alteracao: e-mail assinado pelo Access, nao o cabecalho que qualquer cliente envia.
+        g.usuario = declaracoes.get("email") or "desconhecido"
         return None
 
     @app.after_request
