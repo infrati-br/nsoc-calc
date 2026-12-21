@@ -89,7 +89,7 @@ nav.menu a[aria-current=page]{background:var(--accent-bg,#e6f1fb);color:var(--ac
 <ul>
   <li><b>Servidor ou VM:</b> cobrado pelo preço de servidor do tier.</li>
   <li><b>Equipamento de rede:</b> cobrado pelo preço de equipamento do tier.</li>
-  <li><b>Não conta no preço:</b> continua no monitoramento e no dimensionamento, mas não é cobrado. Ex.: Wi-Fi ligado a uma controladora que já é contada.</li>
+  <li><b>Não conta no preço:</b> continua no monitoramento e no dimensionamento, mas não é cobrado. Ex.: IoT que só é monitorado por ping e porta.</li>
 </ul>
 <p><b>IoT e dispositivos conectados</b> (impressoras, CFTV, controle de acesso, catracas, sensores) vêm como não contam no preço. Esses dispositivos têm pouco dado para monitorar: a verificação é um ping e um teste de porta, com abertura e fechamento da conexão. Não há regras de alerta para eles. Por isso o nível de complexidade é próprio, com 2 métricas por dispositivo (parâmetro <code>lv3</code>).</p>
 <p>No SOC, estações, servidores e fontes de log sem agente têm cada um o seu preço.</p>
@@ -125,7 +125,8 @@ nav.menu a[aria-current=page]{background:var(--accent-bg,#e6f1fb);color:var(--ac
 <ul>
   <li><b>Setup:</b> adotada a regra da planilha (mensalidade vezes fator do prazo). A conta de horas por tier vale só para o custo.</li>
   <li><b>Margem:</b> hoje é alerta. Pode virar bloqueio abaixo do mínimo, se a diretoria decidir.</li>
-  <li><b>Wi-Fi e IoT:</b> a classe padrão do inventário é não contar. Confirmar caso a caso.</li>
+  <li><b>Wi-Fi:</b> access points contam como equipamento de rede, no preço de switches e roteadores.</li>
+  <li><b>IoT:</b> a classe padrão do inventário é não contar. Confirmar caso a caso.</li>
 </ul>
 
 <h2 id="validacao">7. Como garantimos que bate com a planilha</h2>
