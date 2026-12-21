@@ -100,7 +100,8 @@ nav.menu a[aria-current=page]{background:var(--accent-bg,#e6f1fb);color:var(--ac
 <p>Esta parte não muda o preço. Ela mostra se o preço cobre o custo:</p>
 <ul>
   <li><b>Infraestrutura:</b> dimensionada pelo Zabbix 7.4 e pelo Wazuh 5 e precificada em OCI.</li>
-  <li><b>Time:</b> o custo mensal do time é dividido entre NOC e SOC pela parte de cada um, e depois pela capacidade de atendimento (volume atual dividido pela ocupação).</li>
+  <li><b>Time:</b> o custo mensal do time é dividido entre NOC e SOC pela parte de cada um, e depois pela capacidade de atendimento (volume atual dividido pela ocupação). Isso dá o custo de cada NVPS (NOC) e de cada EPS (SOC). É custo cheio rateado pelo volume de hoje, não preço por evento. Um host de NOC custa NVPS do host vezes o custo do NVPS; um agente SOC custa EPS do agente vezes o custo do EPS.</li>
+  <li><b>Custo por host e preço por tier:</b> a seção 4 mostra, por tipo de host, quanto ele custa por mês (time, mais a infraestrutura rateada pelo inventário atual) e a margem em cada tier. O custo interno é o mesmo em todos os tiers: o tier muda só o preço de tabela.</li>
   <li><b>Horas de implantação:</b> as horas do tier vezes o custo da hora. Entram só no custo do setup.</li>
   <li><b>Margem:</b> (receita líquida − custo total) ÷ receita líquida. A receita líquida é o total do contrato menos os impostos. O custo total é o custo mensal (infraestrutura, time e horas de especialista) vezes o prazo, mais o custo das horas de implantação.</li>
 </ul>

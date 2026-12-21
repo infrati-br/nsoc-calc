@@ -400,6 +400,7 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
 
     <div class="card">
       <h2>Custo por unidade, só o time</h2>
+<p class="sub">R$ por NVPS (ou EPS) é o custo cheio do time dividido pelo volume que ele já atende hoje. Não é preço por evento: é quanto cada unidade de capacidade custa ao time. Cada host paga a sua fração.</p>
       <div data-svc-bloco="noc">
         <table>
           <thead><tr><th class="esq">Um dispositivo NOC</th><th>Métricas</th><th>NVPS</th><th>Custo / mês</th></tr></thead>
@@ -417,6 +418,13 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
         </table>
       </div>
     </div>
+  </div>
+
+  <div class="card">
+    <h2>Custo por host e preço por tier</h2>
+    <p class="sub">Quanto custa um host por mês, pelo time e pela infraestrutura, e a margem que sobra em cada tier. Preço de tabela, antes de desconto por volume e prazo.</p>
+    <div id="hostTab" class="tabela-rolagem"></div>
+    <p class="note" id="hostNota"></p>
   </div>
 
   <div class="cols">
@@ -717,6 +725,39 @@ function calc(){
   set('w_tt',brl(sInf));
   [0,1,2].forEach(l=>{set('u_m'+l,int(lv[l]));set('u_n'+l,d2(lv[l]/iv));set('u_c'+l,brl(lv[l]/iv*cNv))});
   set('u_se',d2(pv('epa')));set('u_sc',brl(pv('epa')*cEp));
+
+  // ----- Custo por host e preco por tier (so interno) -----
+  // Time: custo do host pelo volume que ele gera. Infra: rateada pelo inventario atual (metricas no NOC, agentes no SOC).
+  const infraPorMetrica=metrics>0?nInf/metrics:null, infraPorAgente=ag>0?sInf/ag:null;
+  const nivelNome=['Simples','Médio','Complexo'];
+  const linhasHost=[];
+  [0,1,2].forEach(l=>{
+    [['Servidor, VM ou nuvem','pn_srv_'],['Equipamento de rede','pn_eq_']].forEach(([tipo,pre])=>{
+      linhasHost.push({grupo:'NOC · '+nivelNome[l], tipo, qtd:int(lv[l])+' métricas',
+        tempo:(lv[l]/iv)*cNv, infra:infraPorMetrica==null?null:infraPorMetrica*lv[l],
+        precos:[1,2,3].map(t=>pv(pre+t))});
+    });
+  });
+  [['Estação de trabalho','ps_est_'],['Servidor','ps_srv_'],['Outra fonte de log, sem agente','ps_log_']].forEach(([tipo,pre])=>{
+    linhasHost.push({grupo:'SOC', tipo, qtd:d2(pv('epa'))+' eventos/s',
+      tempo:pv('epa')*cEp, infra:infraPorAgente, precos:[1,2,3].map(t=>pv(pre+t))});
+  });
+  const margemCor=m=>m==null?'':(m<0?' style="color:var(--danger)"':'');
+  const linhaHtml=x=>{
+    const total=x.infra==null?x.tempo:x.tempo+x.infra;
+    const margens=x.precos.map(p=>p>0?(p-total)/p*100:null);
+    return '<tr><td class="esq">'+esc(x.grupo)+'</td><td class="esq">'+esc(x.tipo)+'</td><td>'+x.qtd+'</td>'
+      +'<td>'+brl(x.tempo)+'</td><td>'+(x.infra==null?'—':brl(x.infra))+'</td><td><b>'+brl(total)+'</b></td>'
+      +x.precos.map(p=>'<td>'+brl(p)+'</td>').join('')
+      +margens.map(m=>'<td'+margemCor(m)+'>'+(m==null?'—':pc(m))+'</td>').join('')+'</tr>';
+  };
+  html('hostTab','<table><thead><tr><th class="esq">Grupo</th><th class="esq">Host</th><th>Volume</th>'
+    +'<th>Custo de time</th><th>Custo de infra</th><th>Custo total</th>'
+    +'<th>Preço T1</th><th>Preço T2</th><th>Preço T3</th><th>Margem T1</th><th>Margem T2</th><th>Margem T3</th>'
+    +'</tr></thead><tbody>'+linhasHost.map(linhaHtml).join('')+'</tbody></table>');
+  set('hostNota','Time: cada NVPS custa '+brl4(cNv)+' por mês e cada EPS custa '+brl4(cEp)+', pelo volume que o time já atende hoje. '
+    +(infraPorMetrica==null?'Sem inventário, a infraestrutura não entra: preencha o passo 2. ':'Infraestrutura: '+brl4(infraPorMetrica)+' por métrica e '+brl(infraPorAgente||0)+' por agente SOC, pelo inventário atual. ')
+    +'O custo interno é o mesmo em todos os tiers: o tier muda só o preço. Margens em vermelho são negativas, antes de desconto por volume e prazo.');
   set('ociMsg','Preços OCI: OCPU '+brl(oc)+' por mês · memória '+brl(orm)+' por GB · disco em bloco '+brl4(obl)+' por GB · archive '+brl4(oar)+' por GB.');
 
   // ----- Dimensionamento guardado com a proposta (base do Excel) -----
