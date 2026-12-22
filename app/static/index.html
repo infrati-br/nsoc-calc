@@ -1004,7 +1004,9 @@ async function carregarProposta(id){
     el('c'+i).value=String(c?c.classe:(t[4]===undefined?2:t[4]))});
   {const wi=idxWifi();el('apsCtrl').checked=ent.aps_controladora!==undefined?!!ent.aps_controladora:(wi>=0&&el('c'+wi).value==='2')}
   const ag=ent.agentes||[];
-  W.forEach((w,i)=>{const a=ag.find(x=>x.tipo===w[0]); el('wa'+i).value=a?a.agentes:0});
+  // propostas gravadas antes da migracao 011 trazem o nome antigo ("Syslog e API, sem agente"): aceita os dois
+  const nomeAntigo=n=>String(n).replace(/^Dispositivos de rede \((.*)\)$/,'$1');
+  W.forEach((w,i)=>{const a=ag.find(x=>x.tipo===w[0]||nomeAntigo(w[0])===x.tipo||nomeAntigo(x.tipo)===w[0]); el('wa'+i).value=a?a.agentes:0});
   el('tn').value=String((escopoP.horas?.tier_noc||2)-1);
   el('ts').value=String((escopoP.horas?.tier_soc||2)-1);
   ADDS.noc=(escopoP.noc?.itens||[]).filter(x=>x[4]).map(x=>x[1]);

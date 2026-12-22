@@ -163,15 +163,28 @@
         '</tbody></table>';
     }
     if (w) {
+      // valor que nao foi gravado nesta cotacao (proposta salva antes da versao atual) aparece explicado, nao como zero
+      const v = (x, f) => (x === undefined || x === null) ? '<span class="muted">não registrado nesta cotação (reabra e salve de novo)</span>' : f(x);
+      const tipos = Array.isArray(w.endpoints) ? w.endpoints : [];
+      const gbTotal = tipos.length ? tipos.reduce((s, t) => s + (+t.gb_90d || 0), 0) : w.gb_90d;
+      let porTipo = '';
+      tipos.forEach(t => {
+        const ag = +t.agentes || 0;
+        const unitEps = ag ? (+t.eps || 0) / ag : 0;
+        const unitGb = ag ? (+t.gb_90d || 0) / ag : 0;
+        porTipo += linha(esc(t.tipo) + ': EPS', ag + ' agentes × ' + numero(unitEps, 2) + ' EPS por agente', numero(t.eps, 1) + ' EPS') +
+          linha(esc(t.tipo) + ': GB por 90 dias', ag + ' agentes × ' + numero(unitGb, 2) + ' GB por agente (90 dias)', numero(t.gb_90d, 1) + ' GB');
+      });
       h += '<table class="comp"><thead><tr><th>Wazuh (SOC)</th><th>Como é calculado</th><th class="n">Valor</th></tr></thead><tbody>' +
         linha('Modo', w.modo === 'minimo' ? 'até o limite de ativos da configuração mínima' : 'acima do limite: configuração recomendada', w.modo === 'minimo' ? 'Mínimo' : 'Recomendado') +
-        linha('Eventos indexados por segundo', 'soma de agentes × eventos por segundo de cada tipo', numero(w.eps, 1) + ' EPS') +
-        linha('Dados em 90 dias', 'GB por 90 dias de cada tipo, × dias de retenção ÷ 90', numero(w.gb_90d, 1) + ' GB') +
-        linha('Dados do indexer (uma cópia)', 'dados em 90 dias × retenção ÷ 90 + ' + numero(w.gb_categoria, 0) + ' GB por categoria (' + inteiro(w.categorias_indexer) + ') + ' + numero(w.gb_cti, 0) + ' GB de CTI', numero(w.dados_indexer_gb, 1) + ' GB') +
-        linha('Disco do nó principal', 'dados × ' + numero(w.fator_disco, 1) + ' + ' + numero(w.gb_sistema, 0) + ' GB de sistema e pacotes', numero(w.disco_gb, 1) + ' GB', 'sub') +
+        porTipo +
+        linha('Eventos indexados por segundo, total', 'soma do EPS de todos os tipos', v(w.eps, x => numero(x, 1) + ' EPS'), 'sub') +
+        linha('Dados em 90 dias, total', 'soma dos GB por 90 dias de todos os tipos', v(gbTotal, x => numero(x, 1) + ' GB'), 'sub') +
+        linha('Dados do indexer (uma cópia)', 'dados em 90 dias × retenção ÷ 90 + ' + v(w.gb_categoria, x => numero(x, 0)) + ' GB por categoria (' + v(w.categorias_indexer, x => inteiro(x)) + ') + ' + v(w.gb_cti, x => numero(x, 0)) + ' GB de CTI', v(w.dados_indexer_gb, x => numero(x, 1) + ' GB')) +
+        linha('Disco do nó principal', 'dados × ' + v(w.fator_disco, x => numero(x, 1)) + ' + ' + v(w.gb_sistema, x => numero(x, 0)) + ' GB de sistema e pacotes', v(w.disco_gb, x => numero(x, 1) + ' GB'), 'sub') +
         linha('Nós do indexer', w.replicas > 1 ? 'cluster com HA: ' + inteiro(w.replicas - 1) + ' nó(s) extra(s); a cópia extra dos dados e o disco de cada nó extra entram no HA' : 'nó único, sem HA', inteiro(w.replicas) + ' nó(s)') +
         linha('vCPU e memória por nó', 'tabela do Wazuh para o modo escolhido (cada nó)', numero(w.vcpu, 1) + ' vCPU · ' + numero(w.ram_gb, 0) + ' GB') +
-        linha('Arquivo (archive)', 'EPS × dias por mês × tamanho do evento × compressão × meses', numero(w.arquivo_gb, 1) + ' GB') +
+        linha('Arquivo (archive)', 'EPS × dias por mês × tamanho do evento × compressão × meses', v(w.arquivo_gb, x => numero(x, 1) + ' GB')) +
         '</tbody></table>';
     }
     return h;

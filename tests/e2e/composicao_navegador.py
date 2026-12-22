@@ -105,6 +105,20 @@ async def main():
                 pid_com = props["Cliente com HA"]["id"]
                 pid_sem = props["Cliente sem HA"]["id"]
 
+                # Wazuh: dados por tipo e totais gravados (nada zerado por falta de campo)
+                wz = com["dimensionamento"]["wazuh"]
+                falhas += not ok("Wazuh: GB por 90 dias do total > 0", (wz.get("gb_90d") or 0) > 0 or sum(t["gb_90d"] for t in wz["endpoints"]) > 0)
+                falhas += not ok("Wazuh: dados do indexer > 0 e categorias > 0",
+                                 (wz.get("dados_indexer_gb") or 0) > 0 and (wz.get("categorias_indexer") or 0) > 0)
+                # proposta antiga (sem os campos novos) mostra a mensagem, e nao zero
+                html_antigo = await pg.evaluate("""() => Composicao.dimensionamentoHTML({dimensionamento:{wazuh:{
+                    modo:'recomendado', eps:10, replicas:1, vcpu:4, ram_gb:16, disco_gb:50, arquivo_gb:5,
+                    endpoints:[{tipo:'Estações de trabalho', agentes:10, eps:1, gb_90d:4}]}}})""")
+                falhas += not ok("proposta antiga: campo ausente aparece como 'não registrado', não zero",
+                                 "não registrado nesta cotação" in html_antigo and ">0,0 GB<" not in html_antigo)
+                falhas += not ok("Wazuh: cálculo por tipo mostra agentes × unitário",
+                                 "10 agentes × 0,40 GB por agente" in html_antigo and "10 agentes × 0,10 EPS por agente" in html_antigo)
+
                 ha = (com.get("composicao") or {}).get("ha")
                 falhas += not ok("com 2 nós: HA gravado como parcela própria", ha is not None)
                 if ha:
