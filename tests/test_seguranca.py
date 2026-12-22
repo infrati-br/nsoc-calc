@@ -168,6 +168,34 @@ def test_a05_rota_inexistente_sem_pagina_de_erro_detalhada(cliente):
 
 def test_a05_metodos_nao_previstos_recusados(cliente):
     assert cliente.post("/api/saude").status_code == 405
+
+
+PAGINAS_HTML = ["/", "/parametros", "/propostas", "/tiers", "/graficos", "/documentacao"]
+
+
+def test_a05_csp_sem_codigo_inline(cliente):
+    csp = cliente.get("/").headers["Content-Security-Policy"]
+    assert "script-src 'self'" in csp
+    assert "style-src 'self'" in csp
+    assert "unsafe-inline" not in csp
+
+
+def test_a05_paginas_sem_script_nem_estilo_inline(cliente):
+    for url in PAGINAS_HTML:
+        html = cliente.get(url).get_data(as_text=True)
+        assert "<script>" not in html, url
+        assert "<style" not in html, url
+        assert ' style="' not in html, url
+
+
+def test_a05_recursos_so_js_e_css_da_pasta(cliente):
+    r = cliente.get("/recursos/js/index.js")
+    assert r.status_code == 200 and r.mimetype == "application/javascript"
+    r = cliente.get("/recursos/css/utilitarios.css")
+    assert r.status_code == 200 and r.mimetype == "text/css"
+    assert cliente.get("/recursos/outro/index.js").status_code == 404
+    assert cliente.get("/recursos/js/%2e%2e%2fweb.py").status_code == 404
+    assert cliente.get("/recursos/js/nao_existe.js").status_code == 404
     assert cliente.patch("/api/parametros").status_code == 405
 
 

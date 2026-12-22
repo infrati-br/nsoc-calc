@@ -86,8 +86,16 @@ async def rodar():
             async def mock_tab(rota):
                 await rota.fulfill(status=200, content_type="application/json", body=json.dumps(tabelas))
 
+            async def mock_recurso(rota):
+                # scripts e estilos das telas vem de /recursos/<tipo>/<arquivo>, como na rota do app
+                relativo = rota.request.url.split("/recursos/", 1)[1].split("?")[0]
+                with open(os.path.join(ESTATICO, relativo), "rb") as f:
+                    tipo = "text/css" if relativo.endswith(".css") else "application/javascript"
+                    await rota.fulfill(status=200, content_type=tipo, body=f.read())
+
             await pagina.route("**/api/parametros", mock_param)
             await pagina.route("**/api/tabelas", mock_tab)
+            await pagina.route("**/recursos/**", mock_recurso)
 
             for nome, tier, meses, ap, esp_m, esp_s, esp_t in CENARIOS:
                 await pagina.goto(f"http://127.0.0.1:{PORTA}/index.html")

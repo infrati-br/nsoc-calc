@@ -4,31 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Como funciona · Cotação NOC/SOC</title>
-<style>
-:root{--bg:#f6f7f9;--surface:#fff;--text:#14181f;--text-2:#5b6472;--border:#dde2ea;--accent:#0b5ea8;--warn:#9a6700}
-*{box-sizing:border-box}
-body{margin:0;font:15px/1.6 system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text)}
-.wrap{max-width:900px;margin:0 auto;padding:20px 16px 60px}
-header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px}
-h1{font-size:22px;margin:0}
-h2{font-size:18px;margin:34px 0 6px;padding-bottom:6px;border-bottom:2px solid var(--accent)}
-h3{font-size:15px;margin:20px 0 4px}
-p,li{color:var(--text)}
-.lead{color:var(--text-2)}
-pre{background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px 14px;overflow-x:auto;font:13px/1.5 Consolas,monospace;margin:8px 0}
-code{font:13px Consolas,monospace;background:#eef1f5;padding:1px 5px;border-radius:4px}
-table{width:100%;border-collapse:collapse;margin:8px 0;background:#fff}
-th,td{padding:7px 9px;border:1px solid var(--border);text-align:left;vertical-align:top;font-size:14px}
-th{background:#f3f6f9}
-.aviso{border-left:4px solid var(--warn);background:#fff8e6;padding:10px 14px;border-radius:6px;margin:12px 0}
-.nota{border-left:4px solid var(--accent);background:#eef5fc;padding:10px 14px;border-radius:6px;margin:12px 0}
-.indice{background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 18px}
-.indice a{color:var(--accent);text-decoration:none}
-nav.menu{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--border,#e3e3df);padding:0 0 8px;margin:8px 0 14px}
-nav.menu a{color:var(--text-2,#6b6b65);text-decoration:none;padding:6px 12px;border-radius:8px;font-size:14px}
-nav.menu a:hover{background:var(--surface-2,#f0f0ee);color:var(--text,#1a1a18)}
-nav.menu a[aria-current=page]{background:var(--accent-bg,#e6f1fb);color:var(--accent,#185fa5);font-weight:600}
-</style>
+<link rel="stylesheet" href="/recursos/css/documentacao.css">
+<link rel="stylesheet" href="/recursos/css/utilitarios.css">
 </head>
 <body>
 <div class="wrap">
@@ -163,15 +140,15 @@ nav.menu a[aria-current=page]{background:var(--accent-bg,#e6f1fb);color:var(--ac
     <tr><td>A02 Falhas criptográficas</td><td>Segredos ficam fora do repositório, só no <code>.env</code> do servidor. O histórico do git não tem chave.</td><td>varredura do repositório e do histórico</td></tr>
     <tr><td>A03 Injeção (SQL e XSS)</td><td>As consultas ao D1 usam parâmetros, não texto montado. Todo texto de cliente, tier ou proposta passa por escape antes de ir para a tela.</td><td><code>test_seguranca.py</code>; <code>xss_navegador.py</code> bloqueou o script malicioso</td></tr>
     <tr><td>A04 Design inseguro</td><td>A margem é alerta e não bloqueia a proposta. As regras de preço são conferidas com a planilha.</td><td><code>paridade_planilha.py</code></td></tr>
-    <tr><td>A05 Configuração incorreta</td><td>Cabeçalhos de segurança em todas as respostas: CSP, <code>X-Frame-Options: DENY</code>, <code>nosniff</code>, <code>Referrer-Policy: no-referrer</code>, HSTS. Páginas com <code>Cache-Control: no-store</code>.</td><td><code>web.py</code></td></tr>
-    <tr><td>A06 Componentes vulneráveis</td><td>Dependências com faixa de versão em <code>requirements.txt</code>. Nesta revisão não houve varredura de vulnerabilidades (CVE).</td><td>pendente</td></tr>
+    <tr><td>A05 Configuração incorreta</td><td>Cabeçalhos de segurança em todas as respostas: CSP, <code>X-Frame-Options: DENY</code>, <code>nosniff</code>, <code>Referrer-Policy: no-referrer</code>, HSTS. Páginas com <code>Cache-Control: no-store</code>. A CSP não aceita código inline: scripts e estilos ficam em arquivos próprios, servidos por <code>/recursos/</code>.</td><td><code>test_seguranca.py</code>; <code>csp_navegador.py</code> (nenhum bloqueio de CSP nas telas)</td></tr>
+    <tr><td>A06 Componentes vulneráveis</td><td>Dependências com faixa de versão em <code>requirements.txt</code> e versões travadas em <code>requirements.lock</code>. Varredura de 21/12/2026 com <code>pip-audit</code>: nenhuma vulnerabilidade conhecida.</td><td><code>pip-audit -r requirements.lock</code></td></tr>
     <tr><td>A07 Falhas de autenticação</td><td>Não há senha local. O login é do Cloudflare Access.</td><td><code>test_acesso.py</code></td></tr>
-    <tr><td>A08 Falhas de integridade</td><td>Os scripts são só do próprio app. Não há bibliotecas de CDN.</td><td>revisão das páginas</td></tr>
+    <tr><td>A08 Falhas de integridade</td><td>Os scripts e estilos são só do próprio app, carregados do próprio servidor. Não há bibliotecas de CDN.</td><td>revisão das páginas; <code>csp_navegador.py</code></td></tr>
     <tr><td>A09 Registro de falhas</td><td>Mudanças de parâmetros e remoções de cotação vão para a auditoria, com usuário e data.</td><td><code>test_logica.py</code>, <code>test_web.py</code></td></tr>
     <tr><td>A10 SSRF</td><td>O app não busca endereços informados pelo usuário. Só fala com a API do Cloudflare, em endereço fixo.</td><td>revisão do código</td></tr>
   </tbody>
 </table>
-<p class="nota"><b>Ponto em aberto:</b> a CSP permite scripts inline (<code>'unsafe-inline'</code>), porque as páginas usam scripts no próprio HTML. Por isso ela não bloqueia um script injetado. A proteção contra XSS depende do escape no código, que é o que os testes verificam. Trocar isso por nonce ou hash exige mudar as páginas.</p>
+<p class="nota"><b>Ponto em aberto:</b> a varredura do A06 usa o <code>requirements.lock</code>, mas o Dockerfile instala a partir do <code>requirements.txt</code>. Quando o lock for adotado no Dockerfile, a varredura deve ser refeita. A imagem base do container não foi verificada.</p>
 </div>
 </body>
 </html>

@@ -4,7 +4,7 @@ import json
 import logging
 import os
 
-from flask import Flask, Response, g, jsonify, request
+from flask import Flask, Response, abort, g, jsonify, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 
 from . import acesso
@@ -19,7 +19,7 @@ log = logging.getLogger("noc_soc")
 
 CABECALHOS_SEGURANCA = {
     "Content-Security-Policy": (
-        "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+        "default-src 'none'; script-src 'self'; style-src 'self'; "
         "img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     ),
     "X-Content-Type-Options": "nosniff",
@@ -29,33 +29,27 @@ CABECALHOS_SEGURANCA = {
     "Strict-Transport-Security": "max-age=31536000",
 }
 
+PASTA_STATIC = os.path.join(os.path.dirname(__file__), "static")
+# Scripts e estilos das telas ficam em arquivos (a CSP nao aceita codigo inline). So estes tipos sao servidos.
+TIPOS_RECURSO = {"js": "application/javascript", "css": "text/css"}
+
 SQL_PARAMETROS = (
     "SELECT chave, valor, unidade, grupo, rotulo, fonte, status, atualizado_em "
     "FROM parametros ORDER BY grupo, chave"
 )
 
 
-def _embutir_composicao(html: str) -> str:
-    """A CSP da aplicacao so aceita script inline: o composicao.js entra no HTML, no lugar da tag."""
-    pasta = os.path.join(os.path.dirname(__file__), "static")
-    with open(os.path.join(pasta, "composicao.js"), encoding="utf-8") as f:
-        js = f.read()
-    return html.replace('<script src="/composicao.js"></script>', "<script>\n" + js + "\n</script>")
-
-
 def carregar_pagina() -> str:
-    pasta = os.path.join(os.path.dirname(__file__), "static")
-    with open(os.path.join(pasta, "index.html"), encoding="utf-8") as f:
-        html = _embutir_composicao(f.read())
-    with open(os.path.join(pasta, "logo-infrati.png"), "rb") as f:
+    with open(os.path.join(PASTA_STATIC, "index.html"), encoding="utf-8") as f:
+        html = f.read()
+    with open(os.path.join(PASTA_STATIC, "logo-infrati.png"), "rb") as f:
         logo = "data:image/png;base64," + base64.b64encode(f.read()).decode()
     return html.replace("__LOGO_SRC__", logo)
 
 
 def pagina_estatica(nome: str) -> Response:
-    pasta = os.path.join(os.path.dirname(__file__), "static")
-    with open(os.path.join(pasta, nome), encoding="utf-8") as f:
-        html = _embutir_composicao(f.read())
+    with open(os.path.join(PASTA_STATIC, nome), encoding="utf-8") as f:
+        html = f.read()
     return Response(html, mimetype="text/html", headers={"Content-Type": "text/html; charset=utf-8"})
 
 
@@ -129,6 +123,12 @@ def create_app(config: Config | None = None, banco=None) -> Flask:
     @app.get("/api/saude")
     def saude():
         return jsonify(ok=True, versao=VERSAO)
+
+    @app.get("/recursos/<tipo>/<nome>")
+    def recurso(tipo, nome):
+        if tipo not in TIPOS_RECURSO:
+            abort(404)
+        return send_from_directory(os.path.join(PASTA_STATIC, tipo), nome, mimetype=TIPOS_RECURSO[tipo])
 
     @app.get("/")
     @app.get("/index.html")

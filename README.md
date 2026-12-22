@@ -12,7 +12,7 @@ app/
   validacao.py  regras de entrada, sem banco e sem rede
   config.py     variáveis de ambiente
   static/       página e logotipo
-tests/          134 testes unitários e de segurança (pytest), inclusive a validação do token do Access; e2e em tests/e2e (ver abaixo)
+tests/          148 testes unitários e de segurança (pytest), inclusive a validação do token do Access; e2e em tests/e2e (ver abaixo)
 schema.sql      estrutura do banco (referência)
 seed.sql        parâmetros iniciais (referência; sem chaves antigas)
 migrations/     alterações do banco, em ordem: 002 a 009
@@ -74,6 +74,7 @@ python tests/e2e/fluxo_navegador.py 8765                 # fluxo completo da cot
 python tests/e2e/margem_navegador.py 8765                # confere a conta da margem interna
 python tests/e2e/xss_navegador.py 8765                   # confere que o texto do usuário não executa
 python tests/e2e/paridade_planilha.py 8765               # confere os valores com a planilha de referência
+python tests/e2e/csp_navegador.py 8770                   # sobe a própria instância e confere o CSP em todas as telas (porta livre)
 ```
 
 `requirements.lock` tem as versões testadas. Para reproduzir exatamente essas versões: `pip install -r requirements.lock`. O Dockerfile usa `requirements.txt`, então o lock fica como referência até ser adotado.

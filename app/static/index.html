@@ -4,138 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cotação de NOC e SOC · InfraTI</title>
-<style>
-:root{
-  --bg:#f7f7f5; --surface:#fff; --surface-2:#f0f0ee; --border:#e3e3df; --border-2:#c9c9c3;
-  --text:#1a1a18; --text-2:#6b6b65; --accent:#185fa5; --accent-bg:#e6f1fb;
-  --ok:#0f6e56; --ok-bg:#e1f5ee; --warn:#854f0b; --warn-bg:#faeeda; --danger:#a32d2d; --danger-bg:#fcebeb;
-  --noc:#7F77DD; --soc:#1D9E75; --infra:#378ADD; --imp:#BA7517; --desc:#D4537E;
-  --radius:8px;
-}
-@media (prefers-color-scheme:dark){:root{
-  --bg:#17171a; --surface:#1f1f22; --surface-2:#27272b; --border:#34343a; --border-2:#4a4a52;
-  --text:#ececf0; --text-2:#a0a0aa; --accent:#85B7EB; --accent-bg:#13263a;
-  --ok:#5DCAA5; --ok-bg:#10281f; --warn:#EF9F27; --warn-bg:#2e2411; --danger:#F09595; --danger-bg:#2e1414;
-}}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--text);font:400 15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-.wrap{max-width:1100px;margin:0 auto;padding:18px 16px 80px}
-h1{font-size:21px;font-weight:600;margin:0}
-h2{font-size:16px;font-weight:600;margin:0 0 4px}
-h3{font-size:14px;font-weight:600;margin:14px 0 6px}
-.sub{font-size:13px;color:var(--text-2);margin:2px 0 10px}
-.muted{font-size:12px;color:var(--text-2)}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:12px;position:relative}
-.cols{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
-label{font-size:12px;color:var(--text-2);display:block;margin-bottom:3px}
-input,select{width:100%;height:32px;padding:0 7px;font:inherit;font-size:13px;background:var(--surface);color:var(--text);border:1px solid var(--border-2);border-radius:var(--radius)}
-input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
-input:disabled,select:disabled{background:var(--surface-2);color:var(--text-2);cursor:not-allowed}
-input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
-input[type=checkbox]{width:auto;height:auto}
-.fx{display:flex;align-items:center;gap:6px}
-.fx u{font-size:12px;color:var(--text-2);text-decoration:none;white-space:nowrap}
-button{font:inherit;font-size:13px;height:32px;padding:0 14px;background:var(--surface);color:var(--text);border:1px solid var(--border-2);border-radius:var(--radius);cursor:pointer}
-button:hover:not(:disabled){background:var(--surface-2)}
-button:disabled{opacity:.45;cursor:default}
-button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
-button.pri:hover:not(:disabled){filter:brightness(1.08)}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{padding:6px 6px;border-bottom:1px solid var(--border);text-align:right;font-weight:400;font-variant-numeric:tabular-nums;vertical-align:middle}
-th{color:var(--text-2);font-size:12px}
-th:first-child,td:first-child{text-align:left}
-td.esq,th.esq{text-align:left}
-table.inv{table-layout:fixed}
-table.inv td select{min-width:0}
-tr.tot td{font-weight:600;border-bottom:2px solid var(--border-2)}
-tr.desc td{color:var(--desc)}
-td small{display:block;color:var(--text-2);font-size:12px;font-weight:400}
-.tabela-rolagem{overflow-x:auto}
-.tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:20px;background:var(--surface-2);color:var(--text-2);vertical-align:2px}
-.tag.ok{background:var(--ok-bg);color:var(--ok)}
-.tag.ad{background:var(--accent-bg);color:var(--accent)}
-.note{background:var(--warn-bg);color:var(--warn);border-radius:var(--radius);padding:9px 12px;font-size:13px;margin:0 0 10px}
-.aviso{background:var(--danger-bg);color:var(--danger);border-radius:var(--radius);padding:9px 12px;font-size:13px;margin:10px 0 0}
-.aviso.leve{background:var(--surface-2);color:var(--text-2)}
-.acc{height:4px;border-radius:12px 12px 0 0;position:absolute;left:0;right:0;top:0}
-.servico{padding-top:18px}
-.check{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--text);margin:0 0 10px;cursor:pointer}
-.check input{width:18px;height:18px;margin:0}
-.kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:10px}
-.kpi{background:var(--surface-2);border-radius:var(--radius);padding:10px 12px}
-.kpi b{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
-.kpi span{font-size:12px;color:var(--text-2)}
-.kpi.dest{background:var(--accent-bg)}
-.kpi.dest span{color:var(--accent)}
-.bar{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--surface-2)}
-.bar>div{height:100%;transition:width .4s ease}
-.leg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:12px;color:var(--text-2)}
-.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;font-style:normal}
-.band{display:flex;justify-content:space-between;font-size:13px;padding:4px 8px;border-radius:var(--radius)}
-.band.act{background:var(--accent-bg);color:var(--accent);font-weight:600}
-.lvl{background:var(--surface-2);border-radius:var(--radius);padding:10px 12px;font-size:13px}
-.lvl p{margin:4px 0;line-height:1.45}
-.resumo{font-size:13px;background:var(--surface-2);border-radius:var(--radius);padding:8px 12px;margin:10px 0 0}
-.fixo{display:none}
-/* Passos */
-.passos{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:14px 0 14px}
-.passos button{height:auto;padding:8px 14px;border-radius:20px}
-.passos button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
-.passos small{opacity:.8}
-.rodape{display:flex;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap}
-.btns{display:flex;gap:8px;flex-wrap:wrap}
-/* Menu comum a todas as telas */
-.topo{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;margin-bottom:6px}
-nav.menu{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--border);width:100%;padding-bottom:8px}
-nav.menu a{color:var(--text-2);text-decoration:none;padding:6px 12px;border-radius:var(--radius);font-size:14px}
-nav.menu a:hover{background:var(--surface-2);color:var(--text)}
-nav.menu a[aria-current=page]{background:var(--accent-bg);color:var(--accent);font-weight:600}
-/* Escopo de servico: esconde o que nao e contratado */
-body[data-svc="noc"] [data-svc-bloco="soc"]{display:none!important}
-body[data-svc="soc"] [data-svc-bloco="noc"]{display:none!important}
-body[data-svc="none"] [data-svc-bloco]{display:none!important}
-body[data-svc="none"] #semServico{display:block}
-#semServico{display:none}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 18px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
-#toast.show{opacity:1}
-#folha{display:none}
-@media print{
-  @page{size:A4;margin:12mm}
-  .wrap,#toast{display:none!important}
-  #folha{display:block!important}
-  body{background:#fff}
-}
-.folha,.folha *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.folha{font-family:Arial,Helvetica,sans-serif;color:#111;font-size:10.5pt;line-height:1.35}
-.folha .topo{background:#0b1d33;color:#fff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;border-radius:6px;margin:0}
-.folha .topo img{height:48px;width:auto}
-.folha .topo .t{text-align:right}
-.folha .topo h1{font-size:16pt;margin:0 0 3px;font-weight:700}
-.folha .topo .s{font-size:9.5pt;opacity:.85}
-.folha .meta{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 4px;font-size:9.5pt}
-.folha .meta div{border-left:3px solid #0b5ea8;padding:2px 0 2px 8px}
-.folha .meta b{font-size:8.5pt;color:#555;font-weight:400;text-transform:uppercase;letter-spacing:.3px}
-.folha .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
-.folha .kpi{border:1px solid #cfd6df;border-radius:6px;padding:10px 12px;break-inside:avoid;background:none}
-.folha .kpi span{font-size:9pt;color:#555}
-.folha .kpi b{display:block;font-size:17pt;margin-top:3px;font-variant-numeric:tabular-nums}
-.folha h2{font-size:11.5pt;margin:18px 0 6px;padding-bottom:4px;border-bottom:1.5px solid #0b5ea8;break-after:avoid}
-.folha table{width:100%;border-collapse:collapse;font-size:10pt;break-inside:avoid}
-.folha th,.folha td{padding:5px 7px;border-bottom:1px solid #e3e8ee;text-align:left}
-.folha th{font-size:9pt;color:#555;font-weight:600;background:#f3f6f9}
-.folha .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.folha tr.tot td{font-weight:700;border-top:1.5px solid #333;border-bottom:none}
-.folha .rod{margin-top:16px;font-size:8.5pt;color:#666;border-top:1px solid #e3e8ee;padding-top:6px}
-.folha .aviso{margin-top:8px;font-size:9pt;color:#7a1d1d;font-weight:600;background:none;padding:0}
-.folha .chip{}
-.chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
-.chip.incluso,.chip.sim{background:#e8f5ee;color:#1d7a4d}
-.chip.addon{background:#fff4df;color:#8a5a00}
-.chip.nao{background:#f1f3f6;color:#5b6472}
-td.cmp-sel{background:#eef5fc}
-th.cmp-sel{background:#0b5ea8;color:#fff}
-</style>
+<link rel="stylesheet" href="/recursos/css/index.css">
+<link rel="stylesheet" href="/recursos/css/composicao.css">
+<link rel="stylesheet" href="/recursos/css/utilitarios.css">
 </head>
 <body data-svc="both">
 <div class="wrap">
@@ -155,7 +26,7 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
   </nav>
 </header>
 
-<div id="bannerProp" hidden class="note" style="display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;background:var(--surface);color:var(--text);border:1px solid var(--border)"><div id="bannerTxt"></div><div class="btns"><button id="bannerNova">Nova cotação</button></div></div>
+<div id="bannerProp" hidden class="note st-cc2e0bff"><div id="bannerTxt"></div><div class="btns"><button id="bannerNova">Nova cotação</button></div></div>
 
 <ol class="passos" aria-label="Passos da cotação">
   <li><button data-passo="1" class="on" aria-current="step">1. Cliente e serviços</button></li>
@@ -176,33 +47,33 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
           <option value="24">24 meses</option>
           <option value="36" selected>36 meses</option>
         </select>
-        <p class="muted" style="margin:4px 0 0">Prazo maior reduz a mensalidade. O setup cai com o prazo: 12 meses cobra uma mensalidade, 24 meses meia, 36 meses nada.</p>
+        <p class="muted st-63e775fe">Prazo maior reduz a mensalidade. O setup cai com o prazo: 12 meses cobra uma mensalidade, 24 meses meia, 36 meses nada.</p>
       </div>
     </div>
   </div>
 
   <div class="cols">
     <div class="card servico">
-      <div class="acc" style="background:var(--noc)"></div>
+      <div class="acc st-fccaa924"></div>
       <label class="check"><input type="checkbox" id="usaN" checked><span><b>NOC</b>, monitoramento de infraestrutura (Zabbix)</span></label>
       <label for="tn">Tier do NOC</label>
       <select id="tn"></select>
-      <p class="muted" id="tnResumo" style="margin:6px 0 0"></p>
+      <p class="muted st-84f4c591" id="tnResumo"></p>
     </div>
     <div class="card servico">
-      <div class="acc" style="background:var(--soc)"></div>
+      <div class="acc st-be1e1bb3"></div>
       <label class="check"><input type="checkbox" id="usaS" checked><span><b>SOC</b>, segurança e detecção (Wazuh)</span></label>
       <label for="ts">Tier do SOC</label>
       <select id="ts"></select>
-      <p class="muted" id="tsResumo" style="margin:6px 0 0"></p>
+      <p class="muted st-84f4c591" id="tsResumo"></p>
     </div>
   </div>
   <div class="card">
     <h2>Add-ons (cobrados à parte)</h2>
     <p class="sub">Itens fora do tier. Não entram na mensalidade nem no setup, mas aparecem na proposta como item separado.</p>
     <div class="cols">
-      <div data-svc-bloco="noc"><h3 style="margin-top:0">NOC</h3><div id="addN"></div></div>
-      <div data-svc-bloco="soc"><h3 style="margin-top:0">SOC</h3><div id="addS"></div></div>
+      <div data-svc-bloco="noc"><h3 class="st-d462248a">NOC</h3><div id="addN"></div></div>
+      <div data-svc-bloco="soc"><h3 class="st-d462248a">SOC</h3><div id="addS"></div></div>
     </div>
   </div>
   <p class="aviso leve" id="semServico">Marque ao menos um serviço para continuar.</p>
@@ -211,33 +82,33 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
 <!-- ============ PASSO 2: QUANTIDADES ============ -->
 <section class="passo" data-pane="2" hidden>
   <div class="card" data-svc-bloco="noc">
-    <div class="acc" style="background:var(--noc)"></div>
+    <div class="acc st-fccaa924"></div>
     <h2>NOC: inventário do cliente</h2>
     <p class="sub">O monitoramento usa todos os grupos. Para o preço, cada grupo conta como servidor, como equipamento de rede ou não conta (por exemplo, IoT monitorado por ping e porta).</p>
-      <h3 style="margin-top:0">Como escolher a complexidade</h3>
-      <p class="muted" style="margin:0 0 8px">A complexidade define quantas métricas cada dispositivo gera. Isso afeta a infraestrutura e o custo do time, mas o preço de tabela depende só da classe "Conta no preço como". Os números abaixo vêm de Preços e parâmetros e não são editados aqui.</p>
+      <h3 class="st-d462248a">Como escolher a complexidade</h3>
+      <p class="muted st-df671843">A complexidade define quantas métricas cada dispositivo gera. Isso afeta a infraestrutura e o custo do time, mas o preço de tabela depende só da classe "Conta no preço como". Os números abaixo vêm de Preços e parâmetros e não são editados aqui.</p>
       <div class="cols">
-        <div class="lvl"><div class="tag" style="background:#5DCAA5"></div><b>Simples</b> <span class="muted">· média de <span id="leg_lv0"></span> métricas por dispositivo</span>
+        <div class="lvl"><div class="tag st-6a683945"></div><b>Simples</b> <span class="muted">· média de <span id="leg_lv0"></span> métricas por dispositivo</span>
           <p>Só confirma se está no ar: ping, porta ou página, mais status e latência.</p>
           <p class="muted">Ex.: link, access point, impressora, câmera, site.</p></div>
-        <div class="lvl"><div class="tag" style="background:#85B7EB"></div><b>Médio</b> <span class="muted">· média de <span id="leg_lv1"></span> métricas por dispositivo</span>
+        <div class="lvl"><div class="tag st-83f1309a"></div><b>Médio</b> <span class="muted">· média de <span id="leg_lv1"></span> métricas por dispositivo</span>
           <p>Tudo do simples, mais a saúde do equipamento: CPU, memória, disco, tráfego geral e serviços principais.</p>
           <p class="muted">Ex.: servidor Windows ou Linux, roteador.</p></div>
-        <div class="lvl"><div class="tag" style="background:#7F77DD"></div><b>Complexo</b> <span class="muted">· média de <span id="leg_lv2"></span> métricas por dispositivo</span>
+        <div class="lvl"><div class="tag st-d4a13f52"></div><b>Complexo</b> <span class="muted">· média de <span id="leg_lv2"></span> métricas por dispositivo</span>
           <p>Tudo do médio, mais o detalhe de cada parte: cada porta, serviço, sessão, sensor ou contêiner, com descoberta automática.</p>
           <p class="muted">Ex.: switch com muitas portas, firewall, banco de dados, Kubernetes.</p></div>
-        <div class="lvl"><div class="tag" style="background:#D3D1C7"></div><b>IoT: ping e porta</b> <span class="muted">· média de <span id="leg_lv3"></span> métricas por dispositivo</span>
+        <div class="lvl"><div class="tag st-8921d663"></div><b>IoT: ping e porta</b> <span class="muted">· média de <span id="leg_lv3"></span> métricas por dispositivo</span>
           <p>Só ping e teste de porta, com abertura e fechamento da conexão. Não há regras de alerta para esses dispositivos.</p>
           <p class="muted">Ex.: impressora, CFTV, controle de acesso, catracas, sensores.</p></div>
       </div>
-      <p class="muted" style="margin:8px 0 0">Quantidades de métricas por nível são editadas em <a href="/parametros">Preços e parâmetros</a>.</p>
+      <p class="muted st-c94d43e2">Quantidades de métricas por nível são editadas em <a href="/parametros">Preços e parâmetros</a>.</p>
     <div class="tabela-rolagem">
       <table class="inv">
-        <colgroup><col style="width:34%"><col style="width:16%"><col style="width:22%"><col style="width:28%"></colgroup>
+        <colgroup><col class="st-f91f66a7"><col class="st-ffe23b7a"><col class="st-c2e49e34"><col class="st-3a4f63b7"></colgroup>
         <thead><tr><th class="esq">Grupo</th><th>Quantidade</th><th class="esq">Complexidade no monitoramento</th><th class="esq">Conta no preço como</th></tr></thead>
         <tbody id="invCorpo"></tbody>
       </table>
-      <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="apsCtrl" style="width:auto;margin-top:3px"><span>Access points ligados a uma controladora que já é contada <small class="muted">(marcado: os APs não entram no preço; desmarcado: contam como equipamento de rede)</small></span></label>
+      <label class="st-6abd0a79"><input class="st-b172b947" type="checkbox" id="apsCtrl"><span>Access points ligados a uma controladora que já é contada <small class="muted">(marcado: os APs não entram no preço; desmarcado: contam como equipamento de rede)</small></span></label>
     </div>
     <p class="resumo" id="invResumo"></p>
     <h3>Localidades</h3>
@@ -245,11 +116,11 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
       <div><label for="loc">Localidades do cliente</label><div class="fx"><input id="loc" type="number" min="0" step="1" value="1"><u>locais</u></div></div>
       <div><label>Proxies</label><div class="fx"><input id="proxOut" type="text" disabled></div></div>
     </div>
-    <p class="muted" style="margin:6px 0 0">Cada localidade recebe ao menos um proxy. O proxy roda no cliente, então não tem custo de infraestrutura para nós.</p>
+    <p class="muted st-84f4c591">Cada localidade recebe ao menos um proxy. O proxy roda no cliente, então não tem custo de infraestrutura para nós.</p>
   </div>
 
   <div class="card" data-svc-bloco="soc">
-    <div class="acc" style="background:var(--soc)"></div>
+    <div class="acc st-be1e1bb3"></div>
     <h2>SOC: fontes de dados</h2>
     <p class="sub">Estações e servidores com agente, e fontes de log sem agente (firewall, switch core, nuvem, Microsoft 365 ou Google).</p>
     <div class="cols" id="wzCols"></div>
@@ -276,10 +147,10 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
 <section class="passo" data-pane="3" hidden>
   <div class="cols">
     <div class="card servico" data-svc-bloco="noc">
-      <div class="acc" style="background:var(--noc)"></div>
+      <div class="acc st-fccaa924"></div>
       <h2>NOC (Zabbix) · <span id="pNtier"></span></h2>
       <p class="muted" id="pNativos"></p>
-      <table style="margin-top:8px">
+      <table class="st-8a77e5a3">
         <tbody>
           <tr><td>Preço de tabela <small>servidores e equipamentos × valor do tier</small></td><td id="pNtab"></td></tr>
           <tr><td>Desconto por volume <small id="pNvolp"></small></td><td id="pNvol"></td></tr>
@@ -294,10 +165,10 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
     </div>
 
     <div class="card servico" data-svc-bloco="soc">
-      <div class="acc" style="background:var(--soc)"></div>
+      <div class="acc st-be1e1bb3"></div>
       <h2>SOC (Wazuh) · <span id="pStier"></span></h2>
       <p class="muted" id="pSativos"></p>
-      <table style="margin-top:8px">
+      <table class="st-8a77e5a3">
         <tbody>
           <tr><td>Preço de tabela <small>estações, servidores e fontes de log × valor do tier</small></td><td id="pStab"></td></tr>
           <tr><td>Desconto por volume <small id="pSvolp"></small></td><td id="pSvol"></td></tr>
@@ -316,7 +187,7 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
     <h2>Total da proposta</h2>
     <div class="kpis">
       <div class="kpi dest"><span>Mensalidade, por mês</span><b id="t_pr"></b></div>
-      <div class="kpi"><span>Setup, pago uma vez</span><b id="t_su"></b><small class="muted" id="t_suf" style="display:block;margin-top:4px"></small></div>
+      <div class="kpi"><span>Setup, pago uma vez</span><b id="t_su"></b><small class="muted st-6f28f390" id="t_suf"></small></div>
       <div class="kpi"><span>Valor total do contrato</span><b id="t_tcv"></b></div>
       <div class="kpi"><span>Piso de negociação, por mês</span><b id="t_piso"></b></div>
     </div>
@@ -327,7 +198,7 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
         <tr class="tot"><td>Mensalidade base</td><td id="t_pr2"></td></tr>
       </tbody>
     </table>
-    <p class="muted" style="margin:8px 0 0">O piso é o menor preço que o vendedor pode aceitar sem aprovação da diretoria. Os preços já incluem impostos.</p>
+    <p class="muted st-c94d43e2">O piso é o menor preço que o vendedor pode aceitar sem aprovação da diretoria. Os preços já incluem impostos.</p>
     <div id="avisos"></div>
   </div>
 
@@ -353,7 +224,7 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
       <button id="imprimirFull">Imprimir versão interna</button>
       <button id="verProp">Ver cotações salvas</button>
     </div>
-    <div id="listaProp" style="margin-top:12px"></div>
+    <div class="st-56f43562" id="listaProp"></div>
   </div>
 </section>
 
@@ -367,13 +238,13 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
     <div class="kpi dest"><span>Margem sobre a receita líquida</span><b id="t_mg"></b></div>
     <div class="kpi"><span>Margem mínima aceita</span><b id="m_min"></b></div>
   </div>
-  <p id="tmsg" style="font-size:14px;margin:0 0 10px"></p>
+  <p class="st-949a5458" id="tmsg"></p>
 
   <div class="card">
     <h2>Para onde vai a mensalidade</h2>
     <div class="bar">
-      <div id="bc1" style="background:var(--infra)"></div><div id="bc2" style="background:var(--noc)"></div>
-      <div id="bc3" style="background:var(--imp)"></div><div id="bc4" style="background:var(--ok)"></div></div>
+      <div class="st-8ce89208" id="bc1"></div><div class="st-fccaa924" id="bc2"></div>
+      <div class="st-d554ec0c" id="bc3"></div><div class="st-995f9fa9" id="bc4"></div></div>
     <div class="leg" id="leg"></div>
   </div>
 
@@ -390,12 +261,12 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
         </tbody>
       </table>
       <h3>Capacidade usada</h3>
-      <div data-svc-bloco="noc" id="kw"><p class="muted" style="margin:0 0 4px">NOC, em NVPS</p>
-        <div class="bar"><div id="k1" style="background:var(--border-2)"></div><div id="k2" style="background:var(--noc)"></div><div id="k3" style="background:var(--danger)"></div></div>
-        <p class="muted" id="kn" style="margin:5px 0 10px"></p></div>
-      <div data-svc-bloco="soc" id="jw"><p class="muted" style="margin:0 0 4px">SOC, em EPS</p>
-        <div class="bar"><div id="j1" style="background:var(--border-2)"></div><div id="j2" style="background:var(--soc)"></div><div id="j3" style="background:var(--danger)"></div></div>
-        <p class="muted" id="jn" style="margin:5px 0 0"></p></div>
+      <div data-svc-bloco="noc" id="kw"><p class="muted st-58d955e1">NOC, em NVPS</p>
+        <div class="bar"><div class="st-39b8cc40" id="k1"></div><div class="st-fccaa924" id="k2"></div><div class="st-047b234a" id="k3"></div></div>
+        <p class="muted st-a079fc68" id="kn"></p></div>
+      <div data-svc-bloco="soc" id="jw"><p class="muted st-58d955e1">SOC, em EPS</p>
+        <div class="bar"><div class="st-39b8cc40" id="j1"></div><div class="st-be1e1bb3" id="j2"></div><div class="st-047b234a" id="j3"></div></div>
+        <p class="muted st-b1a516d7" id="jn"></p></div>
     </div>
 
     <div class="card">
@@ -411,7 +282,7 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
           </tbody>
         </table>
       </div>
-      <div data-svc-bloco="soc" style="margin-top:10px">
+      <div class="st-d2c171b1" data-svc-bloco="soc">
         <table>
           <thead><tr><th class="esq">Um agente SOC</th><th>EPS</th><th>Custo / mês</th></tr></thead>
           <tbody><tr><td class="esq">Agente, pela média informada</td><td id="u_se"></td><td id="u_sc"></td></tr></tbody>
@@ -429,12 +300,12 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
 
   <div class="cols">
     <div class="card" data-svc-bloco="noc">
-      <div class="acc" style="background:var(--noc)"></div>
+      <div class="acc st-fccaa924"></div>
       <h2>Infraestrutura NOC (Zabbix 7.4)</h2>
       <p class="sub">Faixa pela quantidade de métricas. Disco pela fórmula da Zabbix: histórico e tendências a 90 bytes cada, mais eventos a 330 bytes cada, pelo tempo configurado em Parâmetros. Na OCI x86, 1 OCPU equivale a 2 vCPU.</p>
       <div id="dimN"><table><thead><tr><th class="esq">Item</th><th>Quantidade</th><th>Custo OCI / mês</th></tr></thead><tbody>
         <tr><td class="esq">Métricas monitoradas</td><td id="z_m"></td><td></td></tr>
-        <tr><td class="esq">Faixa do fabricante</td><td id="z_t" colspan="2" style="text-align:right"></td></tr>
+        <tr><td class="esq">Faixa do fabricante</td><td class="st-54c2afb7" id="z_t" colspan="2"></td></tr>
         <tr><td class="esq">Processador</td><td id="z_c"></td><td id="z_cc"></td></tr>
         <tr><td class="esq">Memória</td><td id="z_r"></td><td id="z_rc"></td></tr>
         <tr><td class="esq">Disco: valores e resumos</td><td id="z_d"></td><td id="z_dc"></td></tr>
@@ -444,12 +315,12 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
       </tbody></table></div>
     </div>
     <div class="card" data-svc-bloco="soc">
-      <div class="acc" style="background:var(--soc)"></div>
+      <div class="acc st-be1e1bb3"></div>
       <h2>Infraestrutura SOC (Wazuh 5)</h2>
       <p class="sub">Disco pelos eventos indexados de cada fonte. Estações e servidores dividem uma categoria; syslog e API têm outra. Cada categoria usa 40 GB, somados 1 GB de CTI, com folga de 1,5 vez e 50 GB fixos de sistema e pacotes. Os valores estão em Parâmetros.</p>
       <div id="dimS"><table><thead><tr><th class="esq">Item</th><th>Quantidade</th><th>Custo OCI / mês</th></tr></thead><tbody>
-        <tr><td class="esq">Agentes e eventos indexados</td><td id="w_a" colspan="2" style="text-align:right"></td></tr>
-        <tr><td class="esq">Porte do indexer</td><td id="w_t" colspan="2" style="text-align:right"></td></tr>
+        <tr><td class="esq">Agentes e eventos indexados</td><td class="st-54c2afb7" id="w_a" colspan="2"></td></tr>
+        <tr><td class="esq">Porte do indexer</td><td class="st-54c2afb7" id="w_t" colspan="2"></td></tr>
         <tr><td class="esq">Processador</td><td id="w_c"></td><td id="w_cc"></td></tr>
         <tr><td class="esq">Memória</td><td id="w_r"></td><td id="w_rc"></td></tr>
         <tr><td class="esq">Disco do indexer</td><td id="w_d"></td><td id="w_dc"></td></tr>
@@ -458,7 +329,7 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
       </tbody></table></div>
     </div>
   </div>
-  <p class="muted" id="ociMsg" style="margin:0 0 12px"></p>
+  <p class="muted st-249d0105" id="ociMsg"></p>
 </section>
 
 <div class="rodape" id="rodape">
@@ -468,598 +339,10 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
 
 </div>
 <div id="folha"></div>
-<img id="logoBase" src="__LOGO_SRC__" alt="" style="display:none">
-<script src="/composicao.js"></script>
+<img class="st-6b99de8b" id="logoBase" src="__LOGO_SRC__" alt="">
+<script src="/recursos/js/composicao.js"></script>
 <div id="toast" role="status"></div>
 
-<script>
-let T=[], W=[], ZT=[], CT=[];
-let MATRIZ={noc:[],soc:[]}, ADDS={noc:[],soc:[]};
-let PAR={}, LAST={}, PASSO=1, svc='both';
-const OPC_COMPL=['Simples','Médio','Complexo','IoT: ping e porta'];
-const OPC_CLASSE=['Servidor ou VM','Equipamento de rede','Não conta no preço'];
-const el=id=>document.getElementById(id);
-const pv=k=>PAR[k]!==undefined?Number(PAR[k].valor):0;
-const inp=id=>{const e=el(id);const v=e?parseFloat(e.value):NaN;return isNaN(v)||v<0?0:v};
-const sel=(id,def=0)=>{const e=el(id);const v=e?parseInt(e.value,10):NaN;return isNaN(v)?def:v};
-const fm=(v,a,b)=>(isFinite(v)?v:0).toLocaleString('pt-BR',{minimumFractionDigits:a,maximumFractionDigits:b===undefined?a:b});
-const brl=v=>'R$ '+fm(v,2);
-const brl4=v=>'R$ '+fm(v,4);
-const int=v=>fm(Math.round(v),0);
-const d1=v=>fm(v,1), d2=v=>fm(v,2);
-const pc=v=>fm(v,1)+'%';
-const gbf=v=>fm(v,v<10?2:0)+' GB';
-const set=(id,t)=>{const e=el(id);if(e)e.textContent=t};
-const html=(id,t)=>{const e=el(id);if(e)e.innerHTML=t};
-const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const toast=m=>{const t=el('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)};
-const line=(l,v)=>'<div class="row"><span>'+l+'</span><b>'+v+'</b></div>';
-const usaN=()=>el('usaN').checked, usaS=()=>el('usaS').checked;
-const SERV={both:'NOC e SOC',noc:'Somente NOC',soc:'Somente SOC'};
-
-function montarTabelas(){
-  html('invCorpo', T.map((t,i)=>
-    '<tr><td><div>'+esc(t[0])+'</div>'+(t[1]?'<small>'+esc(t[1])+'</small>':'')+'</td>'+
-    '<td><input type="number" min="0" step="1" id="q'+i+'" value="'+esc(t[2])+'" aria-label="Quantidade de '+esc(t[0])+'"></td>'+
-    '<td class="esq"><select id="l'+i+'" aria-label="Complexidade de '+esc(t[0])+'">'+
-      OPC_COMPL.map((o,k)=>'<option value="'+k+'"'+(k===t[3]?' selected':'')+'>'+o+'</option>').join('')+'</select></td>'+
-    '<td class="esq"><select id="c'+i+'" aria-label="Conta no preço: '+esc(t[0])+'">'+
-      OPC_CLASSE.map((o,k)=>'<option value="'+k+'"'+(k===(t[4]===undefined?2:t[4])?' selected':'')+'>'+o+'</option>').join('')+'</select></td></tr>').join(''));
-  html('wzCols', W.map((w,i)=>
-    '<div><label for="wa'+i+'">'+esc(w[0])+'</label><div class="fx"><input type="number" min="0" step="1" id="wa'+i+'" value="'+esc(w[1])+'"><u>quantidade</u></div></div>').join(''));
-}
-
-const idxWifi=()=>T.findIndex(t=>t[0]==='Wi-Fi (access points)');
-el('apsCtrl').addEventListener('change',()=>{const i=idxWifi();if(i>=0)el('c'+i).value=el('apsCtrl').checked?'2':'1';calc()});
-el('invCorpo').addEventListener('change',e=>{if(e.target.id==='c'+idxWifi())el('apsCtrl').checked=e.target.value==='2'});
-
-function preencherTiers(){
-  ['noc','soc'].forEach(op=>{
-    const s=el(op==='noc'?'tn':'ts'), atual=s.value||'1';
-    s.innerHTML=MATRIZ[op].filter(r=>r[0]==='nivel').map((r,i)=>'<option value="'+i+'">'+esc(r[1])+'</option>').join('');
-    s.value=atual;
-  });
-}
-function renderAddons(op){
-  const box=el(op==='noc'?'addN':'addS');
-  if(!box||!MATRIZ[op].length){return}
-  const t=sel(op==='noc'?'tn':'ts');
-  const itens=MATRIZ[op].filter(r=>r[0]==='funcionalidade'&&r[2+t]==='addon');
-  box.innerHTML=itens.length?itens.map(r=>'<label class="check" style="font-size:13px;margin-bottom:6px"><input type="checkbox" data-addon="'+op+'" value="'+esc(r[1])+'"'+(ADDS[op].includes(r[1])?' checked':'')+'><span>'+esc(r[1])+'</span></label>').join(''):'<p class="muted">Este tier não tem add-on.</p>';
-}
-document.addEventListener('change',e=>{
-  if(e.target.dataset&&e.target.dataset.addon){
-    const op=e.target.dataset.addon, v=e.target.value;
-    ADDS[op]=ADDS[op].filter(n=>n!==v);
-    if(e.target.checked)ADDS[op].push(v);
-  }
-  if(e.target.id==='tn'){renderAddons('noc')}
-  if(e.target.id==='ts'){renderAddons('soc')}
-});
-function resumoTier(op,t){
-  const L=MATRIZ[op].filter(r=>r[0]==='funcionalidade');
-  const inc=L.filter(r=>r[2+t]==='incluso').length, ad=L.filter(r=>r[2+t]==='addon').length;
-  return 'Inclui '+inc+' funcionalidades. '+ad+' são add-on, cobrados à parte.';
-}
-
-// ---------- Preço: mesma logica da planilha Preco_base_NOC_SOC.xlsx ----------
-// Desconto por volume progressivo: cada faixa desconta so os ativos que caem nela.
-function volFator(n){
-  if(n<=0)return 0;
-  let s=0, prev=0;
-  for(let k=1;k<=4;k++){
-    const d=pv('vol_desc_'+k);
-    s+=Math.max(0,n-pv('vol_lim_'+k))*(d-prev)/100;
-    prev=d;
-  }
-  return s/n;
-}
-// Mensalidade de tabela de um servico: tabela com volume, nunca abaixo do minimo do tier.
-function servico(tab,n,minimo){
-  const f=volFator(n), vol=tab*f, liquido=tab-vol, minAj=Math.max(0,minimo-liquido);
-  return {n,tab,f,vol,minAj,base:liquido+minAj,minimo};
-}
-// Combo (so com NOC e SOC juntos) e prazo. Setup = mensalidade do servico x fator do prazo.
-function comercial(s,meses,combo){
-  const cb=combo?pv('desc_combo')/100:0;
-  const aposCombo=s.base*(1-cb), pz=pv('prz_'+meses)/100;
-  const prazoV=aposCombo*pz, mensal=aposCombo-prazoV, comboV=s.base-aposCombo;
-  return {...s,comboV,prazoV,mensal,setup:mensal*pv('setup_'+meses),cbPct:cb*100,pzPct:pz*100,fzSetup:pv('setup_'+meses)};
-}
-function bandsVol(box,n,un){
-  const L=[0,pv('vol_lim_1'),pv('vol_lim_2'),pv('vol_lim_3'),pv('vol_lim_4')];
-  const D=[0,pv('vol_desc_1'),pv('vol_desc_2'),pv('vol_desc_3'),pv('vol_desc_4')];
-  const linhas=[];
-  for(let k=0;k<5;k++){
-    const ini=k===0?1:L[k]+1, fim=k<4?L[k+1]:null;
-    const ativa=n>=ini&&(fim===null||n<=fim);
-    const rot=fim===null?'acima de '+int(L[k])+' '+un:(k===0?'até '+int(fim)+' '+un:int(ini)+' a '+int(fim)+' '+un);
-    linhas.push('<div class="band'+(ativa?' act':'')+'"><span>'+rot+'</span><span>'+pc(D[k])+' de desconto</span></div>');
-  }
-  html(box,linhas.join(''));
-}
-function painel(p,ativo,c,meses,tierTxt,ativosTxt){
-  const campos=['ativos','tab','vol','volp','mint','min','base','prazo','prazop','combo','combop','mensal','setup','setupf'];
-  if(!ativo){campos.forEach(k=>set('p'+p+k,''));set('p'+p+'tier','');set('p'+p+'ativos','');return}
-  set('p'+p+'tier',tierTxt);
-  set('p'+p+'ativos',ativosTxt);
-  set('p'+p+'tab',brl(c.tab));
-  set('p'+p+'vol','− '+brl(c.vol));
-  set('p'+p+'volp',c.n?pc(c.f*100)+' de desconto médio':'sem ativos');
-  set('p'+p+'min',c.minAj>0?'+ '+brl(c.minAj):'—');
-  set('p'+p+'mint',c.minAj>0?'mínimo do tier de '+brl(c.minimo)+' vale para este cliente':'mínimo do tier: '+brl(c.minimo));
-  set('p'+p+'base',brl(c.base));
-  set('p'+p+'prazo','− '+brl(c.prazoV));
-  set('p'+p+'prazop',pc(c.pzPct)+' por prazo de '+meses+' meses');
-  set('p'+p+'combo',c.comboV>0?'− '+brl(c.comboV):'—');
-  set('p'+p+'combop',c.cbPct>0?pc(c.cbPct)+' por levar NOC e SOC':'só vale com NOC e SOC juntos');
-  set('p'+p+'mensal',brl(c.mensal));
-  set('p'+p+'setup',brl(c.setup));
-  set('p'+p+'setupf',c.fzSetup?'('+fm(c.fzSetup,1)+' × mensalidade do serviço)':'sem setup neste prazo');
-}
-
-function calc(){
-  [0,1,2,3].forEach(i=>{const e=el('leg_lv'+i);if(e)e.textContent=fm(pv('lv'+i),0)});
-  if(!ZT.length||!CT.length||!T.length)return;
-  const nOn=usaN(), sOn=usaS();
-  svc=nOn&&sOn?'both':nOn?'noc':sOn?'soc':'none';
-  document.body.dataset.svc=svc;
-  el('tn').disabled=!nOn; el('ts').disabled=!sOn;
-  const tN=sel('tn'), tS=sel('ts');
-  const meses=sel('mo',36);
-  const loc=inp('loc'), rep=sel('rep',1), arm=sel('arm',0);
-  set('tnResumo',MATRIZ.noc.length?resumoTier('noc',tN):'');
-  set('tsResumo',MATRIZ.soc.length?resumoTier('soc',tS):'');
-
-  // ----- NOC: inventario, metricas e quantidades que entram no preco -----
-  const lv=[pv('lv0'),pv('lv1'),pv('lv2'),pv('lv3')], iv=Math.max(1,pv('iv'));
-  let hosts=0, metrics=0, srv=0, eq=0, nao=0, det=[];
-  T.forEach((t,i)=>{
-    const q=inp('q'+i), n=Math.min(3,sel('l'+i,0)), c=sel('c'+i,2);
-    hosts+=q; metrics+=q*lv[n];
-    if(c===0)srv+=q; else if(c===1)eq+=q; else nao+=q;
-    if(q>0)det.push({grupo:t[0],qtd:q,nivel:OPC_COMPL[n],classe:c});
-  });
-  const nvps=metrics/iv;
-  const zt=ZT.find(t=>metrics<=t[0])||ZT[ZT.length-1];
-  const zHist=nvps*86400*pv('hdz')*pv('zbx_bytes_valor')/1e9, zTr=metrics*24*365*pv('tdy')*pv('zbx_bytes_trend')/1e9;
-  // eventos: dias x eventos/s x 86400 x (bytes por evento + tags x bytes por tag); so existem com metricas
-  const zEvt=metrics>0?pv('zbx_dias_eventos')*pv('zbx_eventos_seg')*86400*(pv('zbx_bytes_evento')+pv('zbx_tags_evento')*pv('zbx_bytes_tag'))/1e9:0;
-  const zDisk=zHist+zTr+zEvt, zBk=zDisk*pv('bkp')/100, zCpu=zt[2]/pv('oci_vcpu_por_ocpu'), zRam=zt[3];
-  const oc=pv('oci_cpu'), orm=pv('oci_ram'), obl=pv('oci_blk'), oar=pv('oci_arc');
-  const zc=[zCpu*oc, zRam*orm, zDisk*obl, zBk*oar], nInf=zc[0]+zc[1]+zc[2]+zc[3];
-  el('proxOut').value=int(loc)+' proxy(ies) · R$ 0,00 de infraestrutura';
-
-  // ----- SOC: fontes de dados (tres quantidades da planilha) -----
-  const est=inp('wa0'), srvS=inp('wa1'), logS=inp('wa2');
-  const ag=est+srvS+logS;
-  // categoria do indexer: estacoes e servidores dividem a system-activity; syslog/API tem a sua (w[4])
-  let fps=0, g90=0, wdet=[];
-  const categorias=new Set();
-  W.forEach((w,i)=>{const a=inp('wa'+i);fps+=a*w[2];g90+=a*w[3];if(a>0){categorias.add(w[4]||w[0]);wdet.push({tipo:w[0],agentes:a})}});
-  const cats=categorias.size;
-  // HA: nos do indexer (1, 2 ou 3). Sem agentes nao ha indexer, entao nao ha HA.
-  const nos=ag>0?rep:1, extras=nos-1;
-  const dadosBase=g90*pv('wret')/90+cats*pv('wazuh_gb_categoria')+pv('wazuh_gb_cti');
-  // dados do indexer em uma copia (no principal). A copia extra (wazuh_replicas) nao fica aqui: entra no HA,
-  // para nao ser contada duas vezes. Com 2 ou 3 nos, o fator de replica (1 + copias) so aparece no HA.
-  const fatorRep=nos>1?1+pv('wazuh_replicas'):1;
-  const wData=dadosBase;
-  // disco = 1,5 x dados do indexer + espaco fixo do sistema e pacotes (50 GB); so existe com agentes
-  const wDisk=ag>0?wData*pv('wazuh_fator_disco')+pv('wazuh_gb_sistema'):0;
-  const aio=ag<=pv('wazuh_aio_limite'), nodeOCPU=(aio?pv('wazuh_vcpu_min'):pv('wazuh_vcpu_rec'))/pv('oci_vcpu_por_ocpu'), nodeRam=aio?pv('wazuh_ram_min'):pv('wazuh_ram_rec');
-  const wCpu=nodeOCPU, wRam=nodeRam;
-  const epsC=ag*pv('epa');
-  const arGB=arm?epsC*pv('dias_por_mes')*86400*pv('evb')*(pv('cmp')/100)/1e9*arm:0;
-  // cada no extra tem a sua vCPU, memoria e disco de sistema (50 GB); o HA cobra tambem a copia extra dos dados
-  const haCpu=extras*nodeOCPU*oc, haRam=extras*nodeRam*orm;
-  const haDiscoRep=nos>1?dadosBase*(fatorRep-1)*pv('wazuh_fator_disco'):0;
-  const haDiscoSis=extras*pv('wazuh_gb_sistema');
-  const haDiscoGB=haDiscoRep+haDiscoSis;
-  const haInfra=haCpu+haRam+haDiscoGB*obl;
-  const haMensal=sOn?haInfra*pv('ha_fator_preco'):0;
-  const wc=[nodeOCPU*oc*nos, nodeRam*orm*nos, wDisk*obl, arGB*oar], sInf=wc[0]+wc[1]+wc[2]+wc[3];
-
-  // ----- Time: custo e capacidade (so para a margem) -----
-  const pool=pv('pool'), spN=pv('split'), spS=100-spN, occ=pv('occ')/100;
-  const capN=pv('cn')/occ, capS=pv('cs')/occ;
-  const poolN=pool*spN/100, poolS=pool*spS/100;
-  const cNv=capN?poolN/capN:0, cEp=capS?poolS/capS:0;
-  const timeN=nvps*cNv, timeS=epsC*cEp;
-  set('occTxt',pv('occ')+'%');
-  set('rn_p',pc(spN));set('rs_p',pc(spS));set('rt_p',pc(100));
-  set('rn_c',brl(poolN));set('rs_c',brl(poolS));set('rt_c',brl(pool));
-  set('rn_k',d1(capN)+' NVPS');set('rs_k',int(capS)+' EPS');
-  set('rn_u',brl4(cNv)+' / NVPS');set('rs_u',brl4(cEp)+' / EPS');
-
-  // ----- Preco da planilha -----
-  const tabN=srv*pv('pn_srv_'+(tN+1))+eq*pv('pn_eq_'+(tN+1));
-  const tabS=est*pv('ps_est_'+(tS+1))+srvS*pv('ps_srv_'+(tS+1))+logS*pv('ps_log_'+(tS+1));
-  const combo=nOn&&sOn;
-  const N=nOn?comercial(servico(tabN,srv+eq,pv('pn_min_'+(tN+1))),meses,combo):null;
-  const S=sOn?comercial(servico(tabS,ag,pv('ps_min_'+(tS+1))),meses,combo):null;
-  const horasH=inp('horas'), horasV=horasH*pv('hora_esp');
-  const mN=N?N.mensal:0, mS=S?S.mensal:0, servs=mN+mS, P=servs+horasV+haMensal;
-  const su=(N?N.setup:0)+(S?S.setup:0);
-  const tcv=P*meses+su, piso=P*(1-pv('desc_vend')/100);
-
-  // ----- Composicao do preco, passo a passo: guardada com a proposta (tela, impressao e Excel leem daqui) -----
-  const arred=x=>+(+x||0).toFixed(2);
-  const nivelTxt=(tab,t)=>(MATRIZ[tab].filter(r=>r[0]==='nivel')[t]||[])[1]||'';
-  const faixasVol=[0,1,2,3,4].map(k=>{
-    const L=[0,pv('vol_lim_1'),pv('vol_lim_2'),pv('vol_lim_3'),pv('vol_lim_4')], D=[0,pv('vol_desc_1'),pv('vol_desc_2'),pv('vol_desc_3'),pv('vol_desc_4')];
-    return {ini:k===0?1:L[k]+1, fim:k<4?L[k+1]:null, desc:D[k]};
-  });
-  const blocoComp=(X,extra)=>X?{...extra, tabela:arred(X.tab), desc_vol_pct:+(X.f*100).toFixed(2), desc_vol:arred(X.vol),
-    minimo:arred(X.minimo), ajuste_minimo:arred(X.minAj), base:arred(X.base),
-    combo_pct:+(X.cbPct||0).toFixed(2), combo:arred(X.comboV), prazo_meses:meses, prazo_pct:+(X.pzPct||0).toFixed(2), prazo:arred(X.prazoV),
-    mensal:arred(X.mensal), setup_fator:X.fzSetup||0, setup:arred(X.setup)}:null;
-  const COMP={versao:1, faixas_volume:faixasVol,
-    noc:blocoComp(N,{tier:'Tier '+(tN+1), tier_nome:nivelTxt('noc',tN), ativos:srv+eq, servidores:srv, equipamentos:eq, nao_conta:nao,
-      preco_servidor:pv('pn_srv_'+(tN+1)), preco_equipamento:pv('pn_eq_'+(tN+1)),
-      tab_servidores:arred(srv*pv('pn_srv_'+(tN+1))), tab_equipamentos:arred(eq*pv('pn_eq_'+(tN+1)))}),
-    soc:blocoComp(S,{tier:'Tier '+(tS+1), tier_nome:nivelTxt('soc',tS), ativos:ag, estacoes:est, servidores:srvS, fontes_log:logS,
-      preco_estacao:pv('ps_est_'+(tS+1)), preco_servidor:pv('ps_srv_'+(tS+1)), preco_fonte:pv('ps_log_'+(tS+1)),
-      tab_estacoes:arred(est*pv('ps_est_'+(tS+1))), tab_servidores:arred(srvS*pv('ps_srv_'+(tS+1))), tab_fontes:arred(logS*pv('ps_log_'+(tS+1)))}),
-    horas:{horas:horasH, valor_hora:pv('hora_esp'), mensal:arred(horasV)},
-    ha:(sOn&&nos>1)?{nos, nos_extras:extras, fator_replica:fatorRep, vcpu_no:aio?pv('wazuh_vcpu_min'):pv('wazuh_vcpu_rec'), ram_no:nodeRam,
-      cpu_oci:arred(haCpu), ram_oci:arred(haRam),
-      disco_rep_gb:+haDiscoRep.toFixed(1), disco_rep_oci:arred(haDiscoRep*obl),
-      disco_sis_gb:+haDiscoSis.toFixed(1), disco_sis_oci:arred(haDiscoSis*obl),
-      custo_oci:arred(haInfra), fator_preco:pv('ha_fator_preco'), mensal:arred(haMensal)}:null,
-    total:{mensal_servicos:arred(servs), mensal:arred(P), setup:arred(su), meses, tcv:arred(tcv), desc_vend_pct:pv('desc_vend'), piso:arred(piso)}};
-
-  painel('N',nOn,N,meses,'Tier '+(tN+1)+': '+(MATRIZ.noc.filter(r=>r[0]==='nivel')[tN]||[])[1],
-    int(srv)+' servidores ou VMs + '+int(eq)+' equipamentos de rede');
-  painel('S',sOn,S,meses,'Tier '+(tS+1)+': '+(MATRIZ.soc.filter(r=>r[0]==='nivel')[tS]||[])[1],
-    int(est)+' estações + '+int(srvS)+' servidores + '+int(logS)+' fontes de log');
-  if(nOn)bandsVol('bandN',srv+eq,'ativos'); else html('bandN','');
-  if(sOn)bandsVol('bandS',ag,'ativos'); else html('bandS','');
-
-  set('invResumo','Para o preço: '+int(srv)+' servidores ou VMs, '+int(eq)+' equipamentos de rede e '+int(nao)+' que não contam. Para o monitoramento entram '+int(hosts)+' itens e '+int(metrics)+' métricas.');
-  set('socResumo','Para o preço: '+int(ag)+' ativos (estações, servidores e fontes de log). Eventos por segundo estimados: '+d2(epsC)+'.');
-  set('t_suf',txtSetup(meses,su,(N?N.mensal:0)+(S?S.mensal:0)));
-  set('t_pr',brl(P));set('t_su',brl(su));set('t_tcv',brl(tcv));set('t_piso',brl(piso));
-  set('t_serv',brl(servs));set('t_horas',brl(horasV));set('t_pr2',brl(P));
-  set('t_horasd',horasH?int(horasH)+' h por mês × '+brl(pv('hora_esp'))+' a hora':'não contratadas');
-
-  const av=[];
-  if(!nOn&&!sOn)av.push('Marque ao menos um serviço no passo 1.');
-  if(nOn&&srv+eq===0)av.push('NOC: informe as quantidades no passo 2. Sem ativos, vale só o mínimo do tier.');
-  if(sOn&&ag===0)av.push('SOC: informe as quantidades no passo 2. Sem ativos, vale só o mínimo do tier.');
-  if(N&&N.minAj>0)av.push('NOC: vale o mínimo do tier de '+brl(N.minimo)+' por mês.');
-  if(S&&S.minAj>0)av.push('SOC: vale o mínimo do tier de '+brl(S.minimo)+' por mês.');
-  if(srv+eq>2000||ag>2000)av.push('Acima de 2.000 ativos em um serviço: trate como projeto e valide com a diretoria.');
-  html('avisos',av.map(a=>'<p class="aviso'+(a.indexOf('mínimo')>=0?' leve':'')+'">'+esc(a)+'</p>').join(''));
-
-  // ----- Margem interna (nao vai para o cliente) -----
-  const txp=Math.min(95,pv('tx')), tx=txp/100;
-  // o custo de vCPU e memoria de todos os nos ja esta em sInf (wc); o HA so acrescenta o disco dele
-  // (copia extra e disco de sistema dos nos extras). Assim nada entra duas vezes na margem.
-  const haDiscoCusto=haDiscoGB*obl;
-  const infra=(nOn?nInf:0)+(sOn?sInf+haDiscoCusto:0);
-  const timeC=(nOn?timeN:0)+(sOn?timeS:0);
-  const espC=horasH*pv('ch');
-  const custoM=infra+timeC+espC;
-  const custoSetup=(nOn?pv('setup_tier_t'+(tN+1))*pv('ch'):0)+(sOn?pv('setup_tier_t'+(tS+1))*pv('ch'):0);
-  const liquida=tcv*(1-tx), custoTotal=custoM*meses+custoSetup;
-  const marg=liquida?(liquida-custoTotal)/liquida*100:0;
-  set('m_custo',brl(custoM));set('m_liq',brl(liquida));set('t_mg',pc(marg));set('m_min',pc(pv('margemin')));
-  el('t_mg').style.color=marg<pv('margemin')?'var(--danger)':'';
-  const impostosM=P*tx, margemM=P-custoM-impostosM;
-  const valores=[infra,timeC+espC,impostosM,margemM];
-  const nomes=['Custo de infraestrutura','Custo do time e horas','Impostos','Margem mensal, depois de infra, time e impostos'];
-  const cores=['var(--infra)','var(--noc)','var(--imp)','var(--ok)'];
-  valores.forEach((v,i)=>{el('bc'+(i+1)).style.width=(P?Math.max(0,v)/P*100:0)+'%'});
-  html('leg',valores.map((v,i)=>'<span><i style="background:'+cores[i]+'"></i>'+nomes[i]+' '+brl(v)+'</span>').join(''));
-  set('tmsg',infra+timeC>0?'O time é '+pc(timeC/(infra+timeC)*100)+' do custo mensal de infra e time.':'');
-  if(marg<pv('margemin'))el('tmsg').innerHTML+=' <span style="color:var(--danger)">A margem está abaixo do mínimo de '+pc(pv('margemin'))+'. Ajuste o preço, o time ou a infraestrutura antes de enviar.</span>';
-
-  cap(['k1','k2','k3'],'kn',nOn&&capN?nvps/capN*100:0);
-  cap(['j1','j2','j3'],'jn',sOn&&capS?epsC/capS*100:0);
-
-  // ----- Dimensionamento e unidades -----
-  set('z_m',int(metrics));
-  set('z_t',zt[1]+' — até '+int(zt[0])+' métricas, '+int(zt[2])+' vCPU e '+int(zt[3])+' GiB');
-  set('z_c',fm(zCpu,zCpu%1?1:0)+' OCPU');set('z_cc',brl(zc[0]));
-  set('z_r',int(zRam)+' GB');set('z_rc',brl(zc[1]));
-  set('z_d',gbf(zDisk));set('z_dc',brl(zc[2]));
-  set('z_b',gbf(zBk));set('z_bc',brl(zc[3]));
-  set('z_px',int(loc)+' proxy(ies)');set('z_pxc','R$ 0,00');
-  set('z_tt',brl(nInf));
-  set('w_a',int(ag)+' ativos · '+d2(epsC)+' eventos indexados/s');
-  set('w_t',(aio?'Mínimo':'Recomendado')+' — '+int(wCpu*pv('oci_vcpu_por_ocpu'))+' vCPU e '+int(wRam)+' GiB');
-  set('w_c',fm(wCpu,wCpu%1?1:0)+' OCPU');set('w_cc',brl(wc[0]));
-  set('w_r',int(wRam)+' GB');set('w_rc',brl(wc[1]));
-  set('w_d',gbf(wDisk));set('w_dc',brl(wc[2]));
-  set('w_b',gbf(arGB));set('w_bc',brl(wc[3]));
-  set('w_tt',brl(sInf));
-  [0,1,2].forEach(l=>{set('u_m'+l,int(lv[l]));set('u_n'+l,d2(lv[l]/iv));set('u_c'+l,brl(lv[l]/iv*cNv))});
-  set('u_se',d2(pv('epa')));set('u_sc',brl(pv('epa')*cEp));
-
-  // ----- Custo por host e preco por tier (so interno) -----
-  // Time: custo do host pelo volume que ele gera. Infra: rateada pelo inventario atual (metricas no NOC, agentes no SOC).
-  const infraPorMetrica=metrics>0?nInf/metrics:null, infraPorAgente=ag>0?sInf/ag:null;
-  const nivelNome=['Simples','Médio','Complexo'];
-  const linhasHost=[];
-  [0,1,2].forEach(l=>{
-    [['Servidor, VM ou nuvem','pn_srv_'],['Equipamento de rede','pn_eq_']].forEach(([tipo,pre])=>{
-      linhasHost.push({grupo:'NOC · '+nivelNome[l], tipo, qtd:int(lv[l])+' métricas',
-        tempo:(lv[l]/iv)*cNv, infra:infraPorMetrica==null?null:infraPorMetrica*lv[l],
-        precos:[1,2,3].map(t=>pv(pre+t))});
-    });
-  });
-  [['Estação de trabalho','ps_est_'],['Servidor','ps_srv_'],[Composicao.DISPOSITIVOS,'ps_log_']].forEach(([tipo,pre])=>{
-    linhasHost.push({grupo:'SOC', tipo, qtd:d2(pv('epa'))+' eventos/s',
-      tempo:pv('epa')*cEp, infra:infraPorAgente, precos:[1,2,3].map(t=>pv(pre+t))});
-  });
-  const margemCor=m=>m==null?'':(m<0?' style="color:var(--danger)"':'');
-  const linhaHtml=x=>{
-    const total=x.infra==null?x.tempo:x.tempo+x.infra;
-    const margens=x.precos.map(p=>p>0?(p-total)/p*100:null);
-    return '<tr><td class="esq">'+esc(x.grupo)+'</td><td class="esq">'+esc(x.tipo)+'</td><td>'+x.qtd+'</td>'
-      +'<td>'+brl(x.tempo)+'</td><td>'+(x.infra==null?'—':brl(x.infra))+'</td><td><b>'+brl(total)+'</b></td>'
-      +x.precos.map(p=>'<td>'+brl(p)+'</td>').join('')
-      +margens.map(m=>'<td'+margemCor(m)+'>'+(m==null?'—':pc(m))+'</td>').join('')+'</tr>';
-  };
-  html('hostTab','<table><thead><tr><th class="esq">Grupo</th><th class="esq">Host</th><th>Volume</th>'
-    +'<th>Custo de time</th><th>Custo de infra</th><th>Custo total</th>'
-    +'<th>Preço T1</th><th>Preço T2</th><th>Preço T3</th><th>Margem T1</th><th>Margem T2</th><th>Margem T3</th>'
-    +'</tr></thead><tbody>'+linhasHost.map(linhaHtml).join('')+'</tbody></table>');
-  set('hostNota','Time: cada NVPS custa '+brl4(cNv)+' por mês e cada EPS custa '+brl4(cEp)+', pelo volume que o time já atende hoje. '
-    +(infraPorMetrica==null?'Sem inventário, a infraestrutura não entra: preencha o passo 2. ':'Infraestrutura: '+brl4(infraPorMetrica)+' por métrica e '+brl(infraPorAgente||0)+' por agente SOC, pelo inventário atual. ')
-    +'O custo interno é o mesmo em todos os tiers: o tier muda só o preço. Margens em vermelho são negativas, antes de desconto por volume e prazo.');
-  set('ociMsg','Preços OCI: OCPU '+brl(oc)+' por mês · memória '+brl(orm)+' por GB · disco em bloco '+brl4(obl)+' por GB · archive '+brl4(oar)+' por GB.');
-
-  // ----- Dimensionamento guardado com a proposta (base do Excel) -----
-  const DIM={versao:1,intervalo_s:iv,nocContratado:nOn,socContratado:sOn,
-    grupos:T.map((t,i)=>({grupo:t[0],descricao:t[1]||'',qtd:inp('q'+i),nivel:OPC_COMPL[Math.min(3,sel('l'+i,0))],classe:sel('c'+i,2)})),
-    zabbix:nOn?{tier:zt[1],limite_metricas:zt[0],vcpu:zt[2],ram_gb:zt[3],vcpu_oci:zCpu,disco_gb:zDisk,backup_gb:zBk,proxies:loc,
-      disco_historico_gb:zHist,disco_tendencia_gb:zTr,disco_eventos_gb:zEvt,backup_pct:pv('bkp'),
-      custos:{cpu:zc[0],ram:zc[1],disco:zc[2],backup:zc[3],total:nInf}}:null,
-    wazuh:sOn?{modo:aio?'minimo':'recomendado',estacoes:est,servidores:srvS,fontes_log:logS,ativos:ag,eps:epsC,
-      vcpu:wCpu,ram_gb:wRam,disco_gb:wDisk,arquivo_gb:arGB,replicas:nos,archive_meses:arm,ha_mensal:arred(haMensal),
-      dados_indexer_gb:wData,gb_90d:g90,categorias_indexer:cats,gb_categoria:pv('wazuh_gb_categoria'),gb_cti:pv('wazuh_gb_cti'),
-      gb_sistema:pv('wazuh_gb_sistema'),fator_disco:pv('wazuh_fator_disco'),retencao_dias:pv('wret'),
-      endpoints:W.map((w,i)=>({tipo:w[0],agentes:inp('wa'+i),eps:inp('wa'+i)*w[2],gb_90d:inp('wa'+i)*w[3]})).filter(x=>x.agentes>0),
-      custos:{cpu:wc[0],ram:wc[1],disco:wc[2],archive:wc[3],total:sInf}}:null,
-    oci:{ocpu:oc,ram_gb:orm,bloco_gb:obl,archive_gb:oar}};
-  // ----- Resultado guardado com a proposta -----
-  const dv=(N?N.vol+N.prazoV+N.comboV:0)+(S?S.vol+S.prazoV+S.comboV:0);
-  LAST={entrada:{servico:svc,cliente:el('cliente').value,meses,localidades:loc,dispositivos:det,
-      agentes:wdet,archive_meses:arm,nos_indexer:rep,horas:horasH,tiers:{noc:tN+1,soc:tS+1},
-      adds:ADDS,aps_controladora:el('apsCtrl').checked,classes:T.map((t,i)=>({grupo:t[0],classe:sel('c'+i,2)}))},
-    resultado:{dimensionamento:DIM,dispositivos:hosts,metricas:metrics,nvps:+nvps.toFixed(2),eps:+epsC.toFixed(1),
-      faixa_zabbix:zt[1],infra_noc:+(nOn?nInf:0).toFixed(2),infra_soc:+(sOn?sInf+haDiscoCusto:0).toFixed(2),
-      time_noc:+(nOn?timeN:0).toFixed(2),time_soc:+(sOn?timeS:0).toFixed(2),
-      custo_por_nvps:+cNv.toFixed(4),custo_por_eps:+cEp.toFixed(4),
-      mensalidade:+P.toFixed(2),setup:+su.toFixed(2),piso:+piso.toFixed(2),
-      mensal_noc:+mN.toFixed(2),mensal_soc:+mS.toFixed(2),setup_noc:+(N?N.setup:0).toFixed(2),setup_soc:+(S?S.setup:0).toFixed(2),
-      horas_mes:+horasV.toFixed(2),horas_h:horasH,desc_noc_brl:+(N?N.vol+N.prazoV+N.comboV:0).toFixed(2),desc_soc_brl:+(S?S.vol+S.prazoV+S.comboV:0).toFixed(2),
-      desc_total_brl:+dv.toFixed(2),tcv:+tcv.toFixed(2),margem:+marg.toFixed(2),meses,
-      escopo:{noc:escopoSnapshot('noc',tN),soc:escopoSnapshot('soc',tS),horas:{noc:pv('setup_tier_t'+(tN+1)),soc:pv('setup_tier_t'+(tS+1)),tier_noc:tN+1,tier_soc:tS+1}},
-      composicao:COMP}};
-}
-function cap(ids,msg,share){
-  const used=pv('occ'),free=100-used,s2=Math.min(share,free),over=Math.max(0,share-free);
-  el(ids[0]).style.width=used+'%';el(ids[1]).style.width=s2+'%';el(ids[2]).style.width=Math.min(over,100-used-s2)+'%';
-  const t=el(msg);
-  if(over>0){t.style.color='var(--danger)';t.textContent='Passa da capacidade em '+pc(over)+'. O time precisa crescer antes de assinar.'}
-  else{t.style.color='var(--text-2)';t.textContent='Este cliente usa '+pc(share)+' da capacidade do time. Folga restante: '+pc(free-s2)+'.'}
-}
-function escopoSnapshot(op,t){
-  const linhas=MATRIZ[op].filter(r=>r[0]!=='nivel').map(r=>[r[0],r[1],r[2+t]||'',r[5+t]||'',(r[0]==='funcionalidade'&&r[2+t]==='addon'&&ADDS[op].includes(r[1]))?1:0]);
-  const niveis=MATRIZ[op].filter(r=>r[0]==='nivel');
-  return {tier:niveis[t]?niveis[t][1]:'',itens:linhas};
-}
-
-// ---------- Passos ----------
-function irPasso(n){
-  if(n>1&&!usaN()&&!usaS()){toast('Marque ao menos um serviço no passo 1.');return}
-  PASSO=Math.min(4,Math.max(1,n));
-  document.querySelectorAll('[data-pane]').forEach(p=>{p.hidden=+p.dataset.pane!==PASSO});
-  document.querySelectorAll('[data-passo]').forEach(b=>{const on=+b.dataset.passo===PASSO;b.classList.toggle('on',on);on?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current')});
-  el('antes').disabled=PASSO===1;
-  el('depois').hidden=PASSO===4;
-  el('depois').textContent='Próximo →';
-  window.scrollTo({top:0});
-}
-document.querySelectorAll('[data-passo]').forEach(b=>b.addEventListener('click',()=>irPasso(+b.dataset.passo)));
-el('antes').addEventListener('click',()=>irPasso(PASSO-1));
-el('depois').addEventListener('click',()=>irPasso(PASSO+1));
-document.addEventListener('input',e=>{if(e.target.matches('input,select'))calc()});
-document.addEventListener('change',e=>{if(e.target.matches('input,select'))calc()});
-
-// ---------- Carga ----------
-async function load(){
-  try{
-    const rt=await fetch('/api/tabelas');const tj=await rt.json();
-    if(!rt.ok)throw new Error(tj.erro||'Falha ao carregar as tabelas');
-    const tab={};tj.forEach(t=>tab[t.chave]=t.dados);
-    T=tab.inventario||[];W=tab.wazuh_endpoints||[];ZT=tab.zabbix_hw||[];CT=tab.zabbix_cloud||[];
-    MATRIZ={noc:tab.tiers_noc||[],soc:tab.tiers_soc||[]};
-    montarTabelas();preencherTiers();renderAddons('noc');renderAddons('soc');
-    const r=await fetch('/api/parametros');const j=await r.json();
-    if(!r.ok)throw new Error(j.erro||'Falha ao carregar');
-    j.forEach(p=>{PAR[p.chave]=p});
-    if([12,24,36].includes(pv('mo')))el('mo').value=String(pv('mo'));
-    set('meta',j.length+' parâmetros carregados do banco · atualizado em '+
-      new Date(j.reduce((a,p)=>p.atualizado_em>a?p.atualizado_em:a,'')+'Z').toLocaleString('pt-BR'));
-  }catch(err){set('meta','Não foi possível carregar os parâmetros: '+err.message+'. Confira o acesso e tente de novo.')}
-  calc();
-  irPasso(1);
-}
-
-// ---------- Salvar, abrir e imprimir ----------
-el('salvarProp').addEventListener('click',async()=>{
-  const cli=el('cliente').value.trim();
-  if(!cli){toast('Informe o cliente antes de salvar.');el('cliente').focus();irPasso(1);return}
-  if(!usaN()&&!usaS()){toast('Marque ao menos um serviço.');return}
-  const par={};Object.keys(PAR).forEach(k=>{par[k]=pv(k)});
-  const r=await fetch('/api/propostas',{method:'POST',headers:{'content-type':'application/json'},
-    body:JSON.stringify({cliente:cli,servico:svc,entrada:LAST.entrada,parametros:par,resultado:LAST.resultado})});
-  const j=await r.json();toast('Cotação '+j.id+' salva com a cópia dos parâmetros.');
-});
-const vv=(x,f)=>(x==null||isNaN(x))?'—':(f?f(x):brl(x));
-const numPt=(x,c)=>x==null?'—':Number(x).toLocaleString('pt-BR',{minimumFractionDigits:c,maximumFractionDigits:c});
-const somaOp=(a,b)=>(a==null&&b==null)?null:(a||0)+(b||0);
-const txtSetup=(meses,setup,mensal)=>!setup?'Sem setup neste prazo: '+meses+' meses são isentos.':
-  'Setup = '+(mensal?fm(setup/mensal,1):'—')+' mensalidade(s) do serviço, no prazo de '+meses+' meses.';
-const fmtData=s=>(s?new Date(s):new Date()).toLocaleDateString('pt-BR');
-function folha(d,modo){
-  const exec=modo==='exec', s=d.servico||'both';
-  const temN=s!=='soc', temS=s!=='noc';
-  const linhas=[
-    temN&&['NOC, monitoramento de infraestrutura (Zabbix)',d.mensal_noc,d.setup_noc],
-    temS&&['SOC, segurança e detecção (Wazuh)',d.mensal_soc,d.setup_soc],
-    d.horas_mes>0&&['Horas de especialista, por mês',d.horas_mes,null]
-  ].filter(Boolean).map(r=>'<tr><td>'+r[0]+'</td><td class="n">'+vv(r[1])+'</td><td class="n">'+vv(r[2])+'</td></tr>').join('');
-  let h='<div class="folha">'+
-    '<div class="topo"><img src="'+el('logoBase').src+'" alt="Infrati"><div class="t"><h1>Proposta comercial</h1><div class="s">Monitoramento gerenciado NOC e SOC</div></div></div>'+
-    '<div class="meta">'+
-      '<div><b>Cliente</b><br>'+esc(d.cliente||'não informado')+'</div>'+
-      '<div><b>Prazo do contrato</b><br>'+vv(d.meses,x=>x+' meses')+'</div>'+
-      '<div><b>Serviços</b><br>'+(SERV[s]||'—')+'</div>'+
-      '<div><b>Data</b><br>'+fmtData(d.data)+'</div>'+
-    '</div>'+
-    '<div class="kpis">'+
-      '<div class="kpi"><span>Mensalidade, por mês</span><b>'+vv(d.mensalidade)+'</b></div>'+
-      '<div class="kpi"><span>Setup, pago uma vez</span><b>'+vv(d.setup)+'</b><small>'+txtSetup(d.meses,d.setup,(d.mensal_noc||0)+(d.mensal_soc||0))+'</small></div>'+
-      '<div class="kpi"><span>Valor total do contrato</span><b>'+vv(d.tcv)+'</b></div>'+
-    '</div>'+
-    '<h2>Composição de preço</h2>'+
-    '<table><thead><tr><th>Serviço</th><th class="n">Mensalidade</th><th class="n">Setup, uma vez</th></tr></thead><tbody>'+linhas+
-    '<tr class="tot"><td>Total</td><td class="n">'+vv(d.mensalidade)+'</td><td class="n">'+vv(d.setup)+'</td></tr></tbody></table>';
-  h+='<h2>Como o valor foi montado</h2>'+Composicao.composicaoHTML(d,{interno:!exec});
-  if(d.escopo)h+=escopoFolha(d,exec,temN,temS);
-  if(!exec){
-    h+='<h2>Escopo e dimensionamento</h2>'+
-    '<table><tbody>'+
-      (temN?'<tr><td>Itens monitorados (NOC)</td><td class="n">'+numPt(d.dispositivos,0)+'</td></tr>'+
-            '<tr><td>Métricas monitoradas</td><td class="n">'+numPt(d.metricas,0)+'</td></tr>'+
-            '<tr><td>Volume NOC (NVPS)</td><td class="n">'+numPt(d.nvps,2)+'</td></tr>'+
-            '<tr><td>Faixa do Zabbix</td><td class="n">'+esc(d.faixa_zabbix||'—')+'</td></tr>':'')+
-      (temS?'<tr><td>Volume SOC (EPS)</td><td class="n">'+numPt(d.eps,1)+'</td></tr>':'')+
-    '</tbody></table>'+
-    Composicao.dimensionamentoHTML(d)+
-    Composicao.custoHTML(d)+
-    Composicao.validacaoHTML(d)+
-    '<p class="aviso">Versão interna. Não entregue ao cliente.</p>';
-  }
-  h+='<div class="rod">Valores em reais (R$), com impostos inclusos. '+(exec?'Visão do cliente: resumo comercial sem custos internos.':'Versão interna com custos e margem.')+
-    ' Cotação gerada em '+fmtData(d.data)+'.</div></div>';
-  return h;
-}
-function escopoFolha(d,exec,temN,temS){
-  const E=d.escopo; let h='';
-  const linha=x=>{const st=x[2],tx=x[3],sel=x[4];let sit;
-    if(st==='addon')sit=sel?'Add-on contratado · cobrado à parte':'Add-on · cobrado à parte, não contratado';
-    else if(st==='nao')sit='Não incluso';
-    else sit=tx&&tx!=='Incluso'?tx:'Incluso';
-    return '<tr><td>'+esc(x[1])+'</td><td>'+esc(sit)+'</td></tr>'};
-  const bloco=(op,titulo)=>{
-    const itens=E[op].itens;
-    const grupo=(t,lbl)=>{const L=itens.filter(x=>x[0]===t);return L.length?'<tr><td colspan="2"><b>'+lbl+'</b></td></tr>'+L.map(linha).join(''):''};
-    return '<h2>Escopo de atividades: '+titulo+' · '+esc(E[op].tier)+'</h2>'+
-      '<table><thead><tr><th>Atividade</th><th>Situação neste tier</th></tr></thead><tbody>'+
-      grupo('funcionalidade','Funcionalidades')+grupo('suporte','Suporte')+grupo('relatorio','Relatórios')+'</tbody></table>'};
-  if(temN&&E.noc)h+=bloco('noc','NOC');
-  if(temS&&E.soc)h+=bloco('soc','SOC');
-  h+='<p class="aviso">Add-ons são cobrados à parte e não estão incluídos na mensalidade nem no setup desta proposta.</p>';
-  return h;
-}
-function imprimir(d,modo){el('folha').innerHTML=folha(d,modo);window.print();}
-function dadosAtuais(){return {...LAST.resultado,cliente:el('cliente').value.trim(),servico:svc,data:null}}
-el('imprimirExec').addEventListener('click',()=>imprimir(dadosAtuais(),'exec'));
-el('imprimirFull').addEventListener('click',()=>imprimir(dadosAtuais(),'full'));
-
-let PROPS={};
-el('verProp').addEventListener('click',async()=>{
-  const r=await fetch('/api/propostas');const j=await r.json();
-  PROPS=Object.fromEntries(j.map(p=>[p.id,p]));
-  el('listaProp').innerHTML=j.length?'<table><thead><tr><th>#</th><th class="esq">Cliente</th><th class="esq">Serviço</th>'+
-    '<th class="n">Mensalidade</th><th class="n">Total</th><th class="n">Margem</th><th class="esq">Salva em</th><th class="esq">Ações</th></tr></thead><tbody>'+
-    j.map(p=>{const res=JSON.parse(p.resultado);return '<tr><td>'+p.id+'</td><td class="esq">'+esc(p.cliente)+'</td><td class="esq">'+
-      (SERV[p.servico]||esc(p.servico))+'</td><td class="n">'+vv(res.mensalidade)+'</td><td class="n">'+vv(res.tcv)+'</td><td class="n">'+
-      (res.margem==null?'—':pc(res.margem))+'</td><td class="esq">'+new Date(p.criado_em.replace(' ','T')+'Z').toLocaleString('pt-BR')+
-      '</td><td class="esq"><div class="btns"><button class="pri" data-carregar="'+p.id+'">Abrir para revisar</button> <button data-id="'+p.id+'" data-modo="exec">Visão do cliente</button> <button data-id="'+p.id+'" data-modo="full">Versão interna</button> <button data-del="'+p.id+'">Excluir</button></div></td></tr>'}).join('')+'</tbody></table>'
-    :'<p class="muted">Nenhuma cotação salva ainda. Ao salvar, ela aparece aqui para reabrir, revisar ou imprimir.</p>';
-});
-async function carregarProposta(id){
-  const r=await fetch('/api/propostas/'+id); const p=await r.json();
-  if(p.erro){toast(p.erro);return}
-  if(el('cliente').value.trim()&&!confirm('Abrir a cotação #'+id+' substitui o que está na tela. Continuar?'))return;
-  const ent=JSON.parse(p.entrada), res=JSON.parse(p.resultado), escopoP=res.escopo||{};
-  const snap=JSON.parse(p.parametros||'{}');
-  el('usaN').checked=p.servico!=='soc';
-  el('usaS').checked=p.servico!=='noc';
-  el('cliente').value=p.cliente||'';
-  el('mo').value=[12,24,36].includes(ent.meses||res.meses)?String(ent.meses||res.meses):'36';
-  el('loc').value=ent.localidades??1;
-  el('rep').value=String(ent.nos_indexer??1);
-  el('arm').value=String(ent.archive_meses??12);
-  el('horas').value=String(ent.horas??0);
-  const det=ent.dispositivos||[], classes=ent.classes||[];
-  T.forEach((t,i)=>{const d=det.find(x=>x.grupo===t[0]);const c=classes.find(x=>x.grupo===t[0]);
-    el('q'+i).value=d?d.qtd:0; el('l'+i).value=String(d?Math.max(0,OPC_COMPL.indexOf(d.nivel)):0);
-    el('c'+i).value=String(c?c.classe:(t[4]===undefined?2:t[4]))});
-  {const wi=idxWifi();el('apsCtrl').checked=ent.aps_controladora!==undefined?!!ent.aps_controladora:(wi>=0&&el('c'+wi).value==='2')}
-  const ag=ent.agentes||[];
-  // propostas gravadas antes da migracao 011 trazem o nome antigo ("Syslog e API, sem agente"): aceita os dois
-  const nomeAntigo=n=>String(n).replace(/^Dispositivos de rede \((.*)\)$/,'$1');
-  W.forEach((w,i)=>{const a=ag.find(x=>x.tipo===w[0]||nomeAntigo(w[0])===x.tipo||nomeAntigo(x.tipo)===w[0]); el('wa'+i).value=a?a.agentes:0});
-  el('tn').value=String((escopoP.horas?.tier_noc||2)-1);
-  el('ts').value=String((escopoP.horas?.tier_soc||2)-1);
-  ADDS.noc=(escopoP.noc?.itens||[]).filter(x=>x[4]).map(x=>x[1]);
-  ADDS.soc=(escopoP.soc?.itens||[]).filter(x=>x[4]).map(x=>x[1]);
-  renderAddons('noc');renderAddons('soc');
-  calc();
-  const difs=Object.keys(snap).filter(k=>PAR[k]&&Number(snap[k])!==Number(PAR[k].valor));
-  const data=new Date(p.criado_em.replace(' ','T')+'Z').toLocaleString('pt-BR');
-  el('bannerTxt').innerHTML='<b>Cotação #'+id+' aberta</b> · '+esc(p.cliente)+' · salva em '+data+
-    (difs.length?'<br><span style="color:var(--warn)">'+difs.length+' parâmetro(s) mudaram desde essa cotação. Os valores mostrados usam os parâmetros atuais: '+
-      difs.map(k=>esc(PAR[k].rotulo||k)).join(', ')+'.</span>':
-      '<br><span class="muted">Os parâmetros são os mesmos de quando foi salva.</span>')+
-    '<br><span class="muted">Salvar cria uma nova cotação; a original fica como está.</span>';
-  el('bannerProp').hidden=false;
-  irPasso(1);
-  el('cliente').focus();
-  toast('Cotação #'+id+' aberta para revisão.');
-}
-el('bannerNova').addEventListener('click',()=>{
-  if(!confirm('Começar uma cotação nova? Os dados da tela serão apagados.'))return;
-  location.reload();
-});
-el('listaProp').addEventListener('click',async e=>{
-  const c=e.target.closest('button[data-carregar]');
-  if(c){carregarProposta(c.dataset.carregar);return}
-  const x=e.target.closest('button[data-del]');
-  if(x){
-    const id=x.dataset.del, p=PROPS[id];
-    if(!confirm('Excluir a cotação #'+id+' de '+(p?p.cliente:'')+'? Esta ação não pode ser desfeita.'))return;
-    const r=await fetch('/api/propostas/'+id,{method:'DELETE',headers:{'x-requested-with':'calc'}});
-    const j=await r.json();
-    if(j.excluidas){toast('Cotação #'+id+' excluída.');el('verProp').click();}
-    else toast(j.erro||'Não foi possível excluir a cotação.');
-    return;
-  }
-  const b=e.target.closest('button[data-modo]');if(!b)return;
-  const p=PROPS[b.dataset.id];if(!p)return;
-  imprimir({...JSON.parse(p.resultado),cliente:p.cliente,servico:p.servico,data:p.criado_em.replace(' ','T')+'Z'},b.dataset.modo);
-});
-
-const QS=new URLSearchParams(location.search), IMP=QS.get('imprimir');
-if(IMP&&/^[1-9][0-9]{0,11}$/.test(IMP)){
-  // Imprime a proposta salva como ela foi gravada (sem recalcular com os parametros atuais).
-  fetch('/api/propostas/'+IMP).then(r=>r.json()).then(p=>{
-    if(p.erro){document.body.insertAdjacentHTML('afterbegin','<p style="padding:16px">'+esc(p.erro)+'</p>');return}
-    const d={...JSON.parse(p.resultado),cliente:p.cliente,servico:p.servico,data:p.criado_em.replace(' ','T')+'Z'};
-    const go=()=>imprimir(d,QS.get('modo')==='full'?'full':'exec');
-    el('logoBase').complete?go():el('logoBase').addEventListener('load',go,{once:true});
-  });
-} else {
-  load().then(()=>{const q=QS.get('proposta');if(q&&/^[1-9][0-9]{0,11}$/.test(q))carregarProposta(q)});
-}
-</script>
+<script src="/recursos/js/index.js"></script>
 </body>
 </html>
