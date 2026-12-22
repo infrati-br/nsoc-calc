@@ -179,12 +179,23 @@ def _composicao(ws, c, p, pid):
         linhas.append(("SOC, segurança e detecção (Wazuh)", res.get("mensal_soc") or 0, res.get("setup_soc") or 0))
     if (res.get("horas_mes") or 0) > 0:
         linhas.append(("Horas de especialista, por mês", res["horas_mes"], 0))
+    ha = (res.get("composicao") or {}).get("ha")
+    if ha and (ha.get("mensal") or 0) > 0:
+        linhas.append(("HA, alta disponibilidade (SOC)", ha["mensal"], 0))
     r = 7
     for rotulo, mensal, setup in linhas:
         _valor(ws, f"A{r}", rotulo)
         _valor(ws, f"B{r}", mensal, FMT_BRL)
         _valor(ws, f"C{r}", setup, FMT_BRL)
         r += 1
+    # As linhas vêm arredondadas em centavos. O total do sistema usa a mensalidade sem arredondar
+    # ((valor total − setup) ÷ meses). A diferença vai numa linha própria, para o total bater com a planilha.
+    meses_ = res.get("meses") or 0
+    mensal_exato = ((res.get("tcv") or 0) - (res.get("setup") or 0)) / meses_ if meses_ else 0
+    _valor(ws, f"A{r}", "Arredondamento em centavos (para o total bater com o sistema)")
+    _valor(ws, f"B{r}", round(mensal_exato - sum(m for _, m, _ in linhas), 6), FMT_BRL)
+    _valor(ws, f"C{r}", 0, FMT_BRL)
+    r += 1
     total = r
     _valor(ws, f"A{total}", "Total mensal e setup")
     _f(ws, f"B{total}", f"=SUM(B7:B{total - 1})", FMT_BRL)
