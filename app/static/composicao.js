@@ -129,6 +129,66 @@
     return h;
   }
 
+  // Tabela para conferir na planilha: cada entrada e cada resultado, com a célula correspondente
+  function validacaoHTML(R) {
+    const C = R && R.composicao;
+    if (!C || !C.total) return '<p class="aviso">Tabela de validação ' + NAO + '.</p>';
+    const T = C.total;
+    const H = C.horas || { horas: 0, mensal: 0 };
+    const tierNum = t => { const m = /Tier (\d)/.exec(t || ''); return m ? m[1] : '—'; };
+    const L = (campo, celula, valor, cls) =>
+      '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + campo + '</td><td>' + celula + '</td><td class="n">' + valor + '</td></tr>';
+    let h = '<h3>Tabela de validação manual</h3>';
+    h += '<p class="explica">Para conferir na planilha <i>Preco_base_NOC_SOC.xlsx</i>, aba Calculadora: digite as entradas nas células indicadas e compare os resultados com a coluna do app. Os valores são os desta cotação salva.</p>';
+    h += '<table class="comp"><thead><tr><th>Campo ou conta</th><th>Célula na planilha</th><th class="n">Valor no app</th></tr></thead><tbody>';
+    h += L('Prazo do contrato, em meses', 'B6', inteiro(T.meses), 'sub');
+    if (C.noc) {
+      const X = C.noc;
+      h += L('Tier do NOC (1, 2 ou 3)', 'B9', tierNum(X.tier), 'sub');
+      h += L('Servidores e VMs', 'B10', inteiro(X.servidores));
+      h += L('Equipamentos de rede', 'B11', inteiro(X.equipamentos));
+      h += L('Ativos do NOC', 'B23', inteiro(X.ativos));
+      h += L('Preço de tabela, por mês', 'B24', brl(X.tabela));
+      h += L('Desconto por volume', 'B25', pct(X.desc_vol_pct));
+      h += L('Mensalidade de tabela, após volume e mínimo', 'B26', brl(X.base));
+      h += L('Desconto NOC + SOC', 'B27', pct(X.combo_pct));
+      h += L('Desconto por prazo', 'B28', pct(X.prazo_pct));
+      h += L('Mensalidade do NOC', 'B29', brl(X.mensal), 'tot');
+      h += L('Setup do NOC', 'B33', brl(X.setup));
+    }
+    if (C.soc) {
+      const X = C.soc;
+      h += L('Tier do SOC (1, 2 ou 3)', 'B14', tierNum(X.tier), 'sub');
+      h += L('Estações de trabalho', 'B15', inteiro(X.estacoes));
+      h += L('Servidores do SOC', 'B16', inteiro(X.servidores));
+      h += L('Outras fontes de log', 'B17', inteiro(X.fontes_log));
+      h += L('Ativos do SOC', 'C23', inteiro(X.ativos));
+      h += L('Preço de tabela, por mês', 'C24', brl(X.tabela));
+      h += L('Desconto por volume', 'C25', pct(X.desc_vol_pct));
+      h += L('Mensalidade de tabela, após volume e mínimo', 'C26', brl(X.base));
+      h += L('Desconto por prazo', 'C28', pct(X.prazo_pct));
+      h += L('Mensalidade do SOC', 'C29', brl(X.mensal), 'tot');
+      h += L('Setup do SOC', 'C33', brl(X.setup));
+    }
+    h += L('Horas de especialista por mês', 'B19', numero(H.horas, H.horas % 1 ? 1 : 0));
+    h += L('Horas de especialista, valor mensal', 'D30', brl(H.mensal));
+    const baseP = (T.mensal_servicos || 0) + (H.mensal || 0);
+    h += L('Mensalidade base (serviços + horas)', 'D31', brl(baseP), 'sub');
+    h += L('Setup, pago uma vez', 'D33', brl(T.setup));
+    // Total da planilha (D31 × B6 + D33) sem arredondar a mensalidade: sai do total salvo, sem a parte do HA
+    const haMensal = C.ha ? (C.ha.mensal || 0) : 0;
+    const totalPlanilha = (T.tcv || 0) - haMensal * (T.meses || 0);
+    h += L('Total do contrato no prazo (D31 × B6 + D33)', 'D34', brl(totalPlanilha), 'tot');
+    if (C.ha) {
+      h += L('HA (não existe na planilha; entra só no app)', '—', brl(C.ha.mensal));
+      h += L('Mensalidade total no app, com HA', '—', brl(T.mensal), 'sub');
+      h += L('Total do contrato no app, com HA', '—', brl(T.tcv), 'tot');
+    }
+    h += '</tbody></table>';
+    h += '<p class="explica">Se cada linha da planilha bater com a coluna do app, a proposta está conferida. Diferença acima de R$ 0,50 indica entrada digitada errada ou parâmetro diferente.</p>';
+    return h;
+  }
+
   // Interno: custo, margem e dimensionamento de infraestrutura
   function custoHTML(R) {
     const soma = (a, b) => (a == null && b == null) ? null : (a || 0) + (b || 0);
@@ -208,5 +268,5 @@
   estilo.textContent = CSS;
   document.head.appendChild(estilo);
 
-  global.Composicao = { composicaoHTML, custoHTML, dimensionamentoHTML, brl, pct, pct1, NAO, DISPOSITIVOS };
+  global.Composicao = { composicaoHTML, custoHTML, dimensionamentoHTML, validacaoHTML, brl, pct, pct1, NAO, DISPOSITIVOS };
 })(window);

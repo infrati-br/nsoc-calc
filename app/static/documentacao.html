@@ -136,6 +136,7 @@ nav.menu a[aria-current=page]{background:var(--accent-bg,#e6f1fb);color:var(--ac
 
 <h2 id="validacao">7. Como garantimos que bate com a planilha</h2>
 <p>O teste de paridade (<code>tests/e2e/paridade_planilha.py</code>) abre a tela no navegador e compara cinco cenários com a planilha recalculada: mensalidade, setup e total do contrato. A tolerância é de 50 centavos. Na última execução, os cinco batem.</p>
+<p>Em 21/12/2026, as quatro propostas salvas foram recalculadas no arquivo atual da planilha (Preco_base_NOC_SOC.xlsx). Mensalidade, setup e total batem nos centavos com o app.</p>
 <p>Ao mudar a tabela de preços, rode o teste de novo. Se ele falhar, a conta da tela não é mais a da planilha, e a planilha precisa ser atualizada junto.</p>
 
 <h2 id="salvas">8. Propostas salvas e arquivos</h2>
@@ -147,11 +148,30 @@ nav.menu a[aria-current=page]{background:var(--accent-bg,#e6f1fb);color:var(--ac
 </ul>
 <p>Dentro da janela de cada proposta há também:</p>
 <ul>
+  <li><b>Tabela de validação manual:</b> aparece na janela Ver e na impressão interna, nunca na do cliente. Cada linha traz a célula da planilha: B6 (prazo), B9 e B14 (tiers), B10, B11 e B15 a B17 (entradas), B23 a B29 e C23 a C29 (NOC e SOC), B33 e C33 (setup), B19 e D30 (horas), D31, D33 e D34 (totais). Digite as entradas na planilha e confira linha por linha. Quando há HA, a tabela mostra o HA à parte, porque ele não existe na planilha.</li>
   <li><b>Imprimir PDF (cliente):</b> abre a folha da proposta, sem custo nem margem. No diálogo de impressão, escolha <i>Salvar como PDF</i>.</li>
   <li><b>Imprimir PDF (interno):</b> a mesma folha, com o detalhamento de custo e margem. Não entregue ao cliente.</li>
   <li><b>Excel cliente</b> e <b>Excel interno</b>: a planilha editável, com as mesmas informações. Os totais são fórmulas, então é possível ajustar a composição no arquivo. O Excel interno traz também o dimensionamento, o custo, a margem e os parâmetros usados.</li>
 </ul>
 <p>A impressão e os arquivos usam os valores salvos na cotação. Eles não recalculam com os parâmetros atuais. Por isso, uma proposta antiga continua mostrando o preço que foi combinado com o cliente, mesmo depois de a tabela mudar.</p>
+<h2 id="owasp">9. Segurança (OWASP Top 10)</h2>
+<p>Revisão feita em 21/12/2026 contra o OWASP Top 10 (2021). Os testes citados rodam com <code>python3 -m pytest</code> e com os testes de navegador em <code>tests/e2e</code>.</p>
+<table>
+  <thead><tr><th>Risco</th><th>Como o app trata</th><th>Evidência</th></tr></thead>
+  <tbody>
+    <tr><td>A01 Controle de acesso</td><td>A entrada passa pelo Cloudflare Access, e o app confere o token em cada requisição. Alterações de dados exigem o cabeçalho <code>X-Requested-With</code>.</td><td><code>test_acesso.py</code>, <code>test_seguranca.py</code></td></tr>
+    <tr><td>A02 Falhas criptográficas</td><td>Segredos ficam fora do repositório, só no <code>.env</code> do servidor. O histórico do git não tem chave.</td><td>varredura do repositório e do histórico</td></tr>
+    <tr><td>A03 Injeção (SQL e XSS)</td><td>As consultas ao D1 usam parâmetros, não texto montado. Todo texto de cliente, tier ou proposta passa por escape antes de ir para a tela.</td><td><code>test_seguranca.py</code>; <code>xss_navegador.py</code> bloqueou o script malicioso</td></tr>
+    <tr><td>A04 Design inseguro</td><td>A margem é alerta e não bloqueia a proposta. As regras de preço são conferidas com a planilha.</td><td><code>paridade_planilha.py</code></td></tr>
+    <tr><td>A05 Configuração incorreta</td><td>Cabeçalhos de segurança em todas as respostas: CSP, <code>X-Frame-Options: DENY</code>, <code>nosniff</code>, <code>Referrer-Policy: no-referrer</code>, HSTS. Páginas com <code>Cache-Control: no-store</code>.</td><td><code>web.py</code></td></tr>
+    <tr><td>A06 Componentes vulneráveis</td><td>Dependências com faixa de versão em <code>requirements.txt</code>. Nesta revisão não houve varredura de vulnerabilidades (CVE).</td><td>pendente</td></tr>
+    <tr><td>A07 Falhas de autenticação</td><td>Não há senha local. O login é do Cloudflare Access.</td><td><code>test_acesso.py</code></td></tr>
+    <tr><td>A08 Falhas de integridade</td><td>Os scripts são só do próprio app. Não há bibliotecas de CDN.</td><td>revisão das páginas</td></tr>
+    <tr><td>A09 Registro de falhas</td><td>Mudanças de parâmetros e remoções de cotação vão para a auditoria, com usuário e data.</td><td><code>test_logica.py</code>, <code>test_web.py</code></td></tr>
+    <tr><td>A10 SSRF</td><td>O app não busca endereços informados pelo usuário. Só fala com a API do Cloudflare, em endereço fixo.</td><td>revisão do código</td></tr>
+  </tbody>
+</table>
+<p class="nota"><b>Ponto em aberto:</b> a CSP permite scripts inline (<code>'unsafe-inline'</code>), porque as páginas usam scripts no próprio HTML. Por isso ela não bloqueia um script injetado. A proteção contra XSS depende do escape no código, que é o que os testes verificam. Trocar isso por nonce ou hash exige mudar as páginas.</p>
 </div>
 </body>
 </html>

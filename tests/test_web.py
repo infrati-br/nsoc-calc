@@ -47,7 +47,7 @@ def test_put_sem_json_415(cliente):
 
 
 def test_criar_e_listar_proposta(cliente, banco):
-    r = _json(cliente, "post", "/api/propostas", {"cliente": "Unimed", "servico": "noc"})
+    r = _json(cliente, "post", "/api/propostas", {"cliente": "Acme", "servico": "noc"})
     assert r.status_code == 200 and r.get_json()["id"] == 8
     assert cliente.get("/api/propostas").status_code == 200
 

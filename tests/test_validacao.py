@@ -42,8 +42,8 @@ def test_parametros_lista_grande_e_formato():
 def test_proposta_exige_cliente_e_normaliza_servico():
     with pytest.raises(ErroHttp):
         v.proposta_campos({"servico": "noc"})
-    cliente, servico, *_ = v.proposta_campos({"cliente": "  Unimed  ", "servico": "xyz"})
-    assert cliente == "Unimed" and servico == "both"
+    cliente, servico, *_ = v.proposta_campos({"cliente": "  Acme  ", "servico": "xyz"})
+    assert cliente == "Acme" and servico == "both"
 
 
 def test_proposta_campo_grande_recusado():

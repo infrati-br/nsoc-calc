@@ -169,6 +169,16 @@ async def main():
                 corpo = await pg.inner_text("#modalCorpo")
                 falhas += not ok("janela Ver: passo a passo, HA e custo", all(t in corpo for t in
                     ["Como o valor foi montado", "Alta disponibilidade (HA) · SOC", "Custo e margem (uso interno)"]))
+                falhas += not ok("janela Ver: tabela de validação com células da planilha",
+                                 all(t in corpo for t in ["Tabela de validação manual", "D34", "B26", "C29"]))
+                falhas += not ok("janela Ver: validação mostra o HA fora da planilha", "HA (não existe na planilha" in corpo)
+
+                await pg.goto(BASE + f"/?imprimir={pid_com}&modo=full")
+                await pg.wait_for_function("document.getElementById('folha') && document.getElementById('folha').textContent.length > 200")
+                texto_val = await pg.evaluate("document.getElementById('folha').textContent")
+                falhas += not ok("impressão interna: tabela de validação", "Tabela de validação manual" in texto_val)
+                falhas += not ok("impressão do cliente: sem tabela de validação",
+                                 "Tabela de validação manual" not in texto_exec)
 
                 await b.close()
         finally:

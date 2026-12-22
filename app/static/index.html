@@ -169,7 +169,7 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
   <div class="card">
     <h2>Cliente e prazo</h2>
     <div class="cols">
-      <div><label for="cliente">Nome do cliente ou oportunidade</label><input id="cliente" type="text" placeholder="Ex.: Unimed Pelotas"></div>
+      <div><label for="cliente">Nome do cliente ou oportunidade</label><input id="cliente" type="text" placeholder="Ex.: Acme"></div>
       <div><label for="mo">Prazo do contrato</label>
         <select id="mo">
           <option value="12">12 meses</option>
@@ -943,6 +943,7 @@ function folha(d,modo){
     '</tbody></table>'+
     Composicao.dimensionamentoHTML(d)+
     Composicao.custoHTML(d)+
+    Composicao.validacaoHTML(d)+
     '<p class="aviso">Versão interna. Não entregue ao cliente.</p>';
   }
   h+='<div class="rod">Valores em reais (R$), com impostos inclusos. '+(exec?'Visão do cliente: resumo comercial sem custos internos.':'Versão interna com custos e margem.')+

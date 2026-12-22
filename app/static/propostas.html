@@ -162,6 +162,7 @@ function abrirModal(id){
     Composicao.composicaoHTML(r,{interno:true})+
     Composicao.dimensionamentoHTML(r)+
     Composicao.custoHTML(r)+
+    Composicao.validacaoHTML(r)+
     '<p class="nota" style="margin-top:14px">Esta janela é interna: custo e margem não aparecem na impressão do cliente.</p>';
   document.getElementById('modalAcoes').innerHTML=
     '<a class="btn pri" href="/?proposta='+encodeURIComponent(p.id)+'">Editar na calculadora</a>'+

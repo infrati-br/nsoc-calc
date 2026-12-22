@@ -66,8 +66,8 @@ def test_id_invalido_recusado(valor):
 # ---------- proposta ----------
 def test_proposta_campos_basicos():
     cliente, servico, entrada, parametros, resultado = v.proposta_campos(
-        {"cliente": "  Unimed  ", "servico": "soc", "entrada": {"a": 1}, "parametros": {}, "resultado": {"m": 2}})
-    assert cliente == "Unimed" and servico == "soc"
+        {"cliente": "  Acme  ", "servico": "soc", "entrada": {"a": 1}, "parametros": {}, "resultado": {"m": 2}})
+    assert cliente == "Acme" and servico == "soc"
     assert json.loads(entrada) == {"a": 1} and json.loads(resultado) == {"m": 2}
 
 

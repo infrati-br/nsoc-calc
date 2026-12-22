@@ -30,7 +30,7 @@ ENTRADA = {
 }
 
 
-def _linha(cliente="Unimed", servico="noc", resultado=RESULTADO, entrada=ENTRADA):
+def _linha(cliente="Acme", servico="noc", resultado=RESULTADO, entrada=ENTRADA):
     return {
         "cliente": cliente, "servico": servico, "criado_em": "2026-12-18 16:16:24",
         "entrada": json.dumps(entrada), "resultado": json.dumps(resultado),
