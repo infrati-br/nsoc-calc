@@ -25,6 +25,9 @@ As migrações ficam em `migrations/` e são aplicadas em ordem, uma vez cada:
 - `006_planilha.sql`: preço pela tabela da planilha (ativos por tier, volume, prazo, combo, setup).
 - `007_iot_ping.sql`: categoria "IoT e dispositivos conectados", monitorada por ping e teste de porta.
 - `008_limpeza.sql`: remove o parâmetro `fxr`, que nenhum cálculo usa.
+- `010_disco_v5.sql`: disco pela matemática do Wazuh 5 e do Zabbix (eventos, categorias e 50 GB de sistema).
+- `011_rotulo_dispositivos_rede.sql`: rótulo "Dispositivos de rede (Syslog e API, sem agente)" no SOC. Só muda o nome.
+- `012_ha_replicas.sql`: parâmetros do HA do indexer (`wazuh_replicas`, `ha_fator_preco`). **A aplicação não sobe sem elas**: o cálculo lê esses parâmetros.
 
 Antes de aplicar qualquer migração no banco de produção, faça cópia das tabelas.
 
@@ -41,6 +44,16 @@ cp .env.example .env        # preencha CF_API_TOKEN
 docker compose up -d --build
 curl http://localhost:8090/api/saude   # deve responder {"ok":true,...}
 ```
+
+### Atualizar o servidor sem mexer no `.env`
+
+O `.env` fica fora do git. Depois de cada `git pull`, rode:
+
+```bash
+python3 scripts/sincronizar_env.py
+```
+
+O script só age quando o `.env.example` tem chave nova: faz backup do `.env` (`.env.bak-AAAAMMDDHHMMSS`, fora do git) e acrescenta a chave com o valor padrão do exemplo. Valores já preenchidos nunca são alterados. Sem chave nova, o arquivo não é tocado. Depois, `docker compose up -d --build`.
 
 ## Como a equipe acessa
 

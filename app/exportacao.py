@@ -219,6 +219,155 @@ def _composicao(ws, c, p, pid):
     }
 
 
+def _brl(v) -> str:
+    """Mesmo formato da tela: R$ 1.234,56."""
+    s = f"{float(v or 0):,.2f}"
+    return "R$ " + s.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _pct(v) -> str:
+    return f"{float(v or 0):.2f}".rstrip("0").rstrip(".").replace(".", ",") + "%"
+
+
+def _montagem(ws, c):
+    """Passo a passo do preco: mesma ordem da tela e da impressao (preco por tier, volume, minimo, combo, prazo)."""
+    res = c["res"]
+    comp = res.get("composicao")
+    _banda(ws, 1, "Como o preço é montado", "D")
+    if not comp:
+        _valor(ws, "A3", "Passo a passo do preço " + NAO_REGISTRADO)
+        _tela(ws, {"A": 52, "B": 66, "C": 22, "D": 14})
+        return
+    _nota(ws, "A2", "Ordem: preço do tier por ativo, desconto por volume, ajuste de mínimo, desconto combo NOC + SOC e desconto por prazo.")
+    meses = comp["total"]["meses"]
+    r = 4
+
+    def linha(passo, como, valor, negrito=False, fundo=None):
+        nonlocal r
+        _valor(ws, f"A{r}", passo, negrito=negrito, fundo=fundo)
+        _valor(ws, f"B{r}", como, alinhar="left", fundo=fundo)
+        if isinstance(valor, str):
+            _valor(ws, f"C{r}", valor, alinhar="right", negrito=negrito, fundo=fundo)
+        else:
+            _valor(ws, f"C{r}", valor, FMT_BRL, negrito=negrito, fundo=fundo)
+        r += 1
+        return r - 1
+
+    def servico(titulo, X, tipo):
+        nonlocal r
+        _secao(ws, r, f"{titulo} · {X.get('tier_nome') or X.get('tier', '')}", "D")
+        r += 1
+        _cab(ws, r, ["Passo", "Como é calculado", "Valor"], ["left", "left", "right"])
+        r += 1
+        n = 0
+
+        def passo(nome):
+            nonlocal n
+            n += 1
+            return f"{n}. {nome}"
+
+        preco = lambda q, p: f"{int(q or 0):,}".replace(",", ".") + f" × {_brl(p)} (preço do {X.get('tier', '')})"
+        if tipo == "noc":
+            linha(passo("Servidores ou VMs"), preco(X["servidores"], X["preco_servidor"]), X["tab_servidores"])
+            linha(passo("Equipamentos de rede"), preco(X["equipamentos"], X["preco_equipamento"]), X["tab_equipamentos"])
+            if X.get("nao_conta"):
+                linha("Não conta no preço", f"{int(X['nao_conta'])} itens monitorados, sem cobrança", "—")
+        else:
+            linha(passo("Estações de trabalho"), preco(X["estacoes"], X["preco_estacao"]), X["tab_estacoes"])
+            linha(passo("Servidores"), preco(X["servidores"], X["preco_servidor"]), X["tab_servidores"])
+            linha(passo("Dispositivos de rede (Syslog e API, sem agente)"), preco(X["fontes_log"], X["preco_fonte"]), X["tab_fontes"])
+        linha("Valor de tabela", "soma dos itens acima, antes de qualquer desconto", X["tabela"], negrito=True, fundo=CINZA)
+        linha(passo("Desconto por volume"),
+              f"{_pct(X['desc_vol_pct'])} de desconto médio sobre {int(X['ativos'])} ativos. Cada faixa desconta só os ativos dela.",
+              -X["desc_vol"] if X["desc_vol"] else "sem desconto")
+        if X.get("ajuste_minimo", 0) > 0:
+            linha(passo("Mínimo do tier"), f"o valor ficou abaixo do mínimo de {_brl(X['minimo'])} por mês, então sobe até esse mínimo", X["ajuste_minimo"])
+        else:
+            linha(passo("Mínimo do tier"), f"mínimo de {_brl(X['minimo'])} por mês. O valor já passou dele, então não sobe", "—")
+        linha("Base após volume e mínimo", "valor de tabela − desconto por volume + ajuste de mínimo", X["base"], negrito=True, fundo=CINZA)
+        if X.get("combo_pct", 0) > 0:
+            linha(passo("Desconto combo NOC + SOC"), f"{_pct(X['combo_pct'])} por levar os dois serviços juntos", -X["combo"])
+        linha(passo("Desconto por prazo"),
+              f"{_pct(X['prazo_pct'])} por contrato de {meses} meses" + ("" if X["prazo_pct"] else " (sem desconto nesse prazo)"),
+              -X["prazo"] if X["prazo"] else "—")
+        linha(f"Mensalidade do {'NOC' if tipo == 'noc' else 'SOC'}", "base − combo − desconto por prazo", X["mensal"], negrito=True, fundo=CINZA)
+        setup_txt = (f"{str(X['setup_fator']).replace('.', ',')} mensalidade(s) do serviço, no prazo de {meses} meses"
+                     if X.get("setup_fator") else "sem setup neste prazo")
+        linha(passo("Setup, pago uma vez"), setup_txt, X["setup"])
+        r += 1
+
+    if c["tem_noc"] and comp.get("noc"):
+        servico("NOC · Zabbix", comp["noc"], "noc")
+    if c["tem_soc"] and comp.get("soc"):
+        servico("SOC · Wazuh", comp["soc"], "soc")
+
+    ha = comp.get("ha")
+    if ha:
+        _secao(ws, r, "Alta disponibilidade (HA) · SOC", "D")
+        r += 1
+        _cab(ws, r, ["Parcela", "Como é calculado", "Valor"], ["left", "left", "right"])
+        r += 1
+        linha("Nós do indexer", f"{ha['nos']} nós no total: 1 principal e {ha['nos_extras']} extra(s)", f"{ha['nos']} nós")
+        linha("Nós extras: vCPU", f"{ha['nos_extras']} nó(s) × {ha['vcpu_no']} vCPU por nó, convertidas em OCPU", ha["cpu_oci"])
+        linha("Nós extras: memória", f"{ha['nos_extras']} nó(s) × {ha['ram_no']} GB por nó", ha["ram_oci"])
+        linha("Cópia extra dos dados (disco)", f"+{ha['disco_rep_gb']} GB de réplica dos índices, pelo custo do disco", ha["disco_rep_oci"])
+        linha("Disco de sistema dos nós extras", f"{ha['nos_extras']} nó(s) × {round(ha['disco_sis_gb'] / max(ha['nos_extras'], 1))} GB de sistema e pacotes, pelo custo do disco", ha["disco_sis_oci"])
+        linha("Custo do HA na OCI, por mês", "soma das parcelas acima", ha["custo_oci"], negrito=True, fundo=CINZA)
+        linha("Valor do HA cobrado, por mês",
+              f"custo do HA × {str(ha['fator_preco']).replace('.', ',')}" + (" (repasse ao custo)" if ha["fator_preco"] == 1 else ""),
+              ha["mensal"], negrito=True, fundo=CINZA)
+        r += 1
+
+    h = comp.get("horas") or {}
+    if h.get("horas", 0) > 0:
+        _secao(ws, r, "Horas de especialista", "D")
+        r += 1
+        linha("Horas por mês", f"{h['horas']} h por mês × {_brl(h['valor_hora'])} a hora", h["mensal"])
+        r += 1
+
+    t = comp["total"]
+    _secao(ws, r, "Total da proposta", "D")
+    r += 1
+    _cab(ws, r, ["Item", "Como é calculado", "Valor"], ["left", "left", "right"])
+    r += 1
+    linha("Mensalidade dos serviços", "soma das mensalidades do NOC e do SOC", t["mensal_servicos"])
+    if h.get("horas", 0) > 0:
+        linha("Horas de especialista", "entram na mensalidade todo mês", h["mensal"])
+    if ha:
+        linha("Alta disponibilidade (HA), SOC", "custo dos nós extras e da cópia dos dados (bloco HA acima)", ha["mensal"])
+    mensal = linha("Mensalidade total, por mês", "serviços + horas + HA", t["mensal"], negrito=True, fundo=CINZA)
+    setup = linha("Setup, pago uma vez", "soma dos setups do NOC e do SOC", t["setup"])
+    tcv = r
+    _valor(ws, f"A{r}", "Valor total do contrato", negrito=True, fundo=CINZA)
+    _valor(ws, f"B{r}", f"mensalidade total × {meses} meses + setup", alinhar="left", fundo=CINZA)
+    _f(ws, f"C{r}", f"=ROUND(C{mensal}*{meses}+C{setup},2)", FMT_BRL, negrito=True, fundo=CINZA)
+    r += 2
+
+    _secao(ws, r, "Faixas de volume", "D")
+    r += 1
+    _cab(ws, r, ["Faixa de ativos", "Desconto", "NOC", "SOC"], ["left", "right", "center", "center"])
+    r += 1
+    n_noc = int(comp["noc"]["ativos"]) if comp.get("noc") else None
+    n_soc = int(comp["soc"]["ativos"]) if comp.get("soc") else None
+    for f in comp.get("faixas_volume", []):
+        ini, fim = f["ini"], f["fim"]
+        if fim is None:
+            rot = f"acima de {ini - 1:,} ativos".replace(",", ".")
+        elif ini == 1:
+            rot = f"de 1 a {fim:,} ativos".replace(",", ".")
+        else:
+            rot = f"de {ini:,} a {fim:,} ativos".replace(",", ".")
+        dentro = lambda x: x is not None and x >= ini and (fim is None or x <= fim)
+        ativa = dentro(n_noc) or dentro(n_soc)
+        fundo = AZUL if ativa else None
+        _valor(ws, f"A{r}", rot, fundo=fundo)
+        _valor(ws, f"B{r}", f["desc"] / 100, FMT_PCT, alinhar="right", fundo=fundo)
+        _valor(ws, f"C{r}", f"← {n_noc} ativos aqui" if dentro(n_noc) else "", alinhar="center", fundo=fundo)
+        _valor(ws, f"D{r}", f"← {n_soc} ativos aqui" if dentro(n_soc) else "", alinhar="center", fundo=fundo)
+        r += 1
+    _tela(ws, {"A": 52, "B": 66, "C": 22, "D": 16})
+
+
 def _escopo_hosts(ws, c, interno):
     ultima = "H" if interno else "G"
     _banda(ws, 1, "Escopo de hosts e métricas", ultima)
@@ -457,7 +606,11 @@ def _dimensionamento(ws, c):
         ("vCPU da faixa", z.get("vcpu"), FMT_NUM),
         ("Memória (GB)", z.get("ram_gb"), FMT_NUM),
         ("OCPU equivalentes na OCI", z.get("vcpu_oci"), FMT_NUM),
-        ("Disco de histórico e tendência (GB)", z.get("disco_gb"), FMT_NUM),
+        ("Disco do histórico (GB)", z.get("disco_historico_gb"), FMT_NUM),
+        ("Disco de tendências (GB)", z.get("disco_tendencia_gb"), FMT_NUM),
+        ("Disco de eventos (GB)", z.get("disco_eventos_gb"), FMT_NUM),
+        ("Disco total (GB)", z.get("disco_gb"), FMT_NUM),
+        ("Backup, % do disco", None if z.get("backup_pct") is None else z["backup_pct"] / 100, FMT_PCT),
         ("Backup (GB)", z.get("backup_gb"), FMT_NUM),
         ("Proxies", z.get("proxies"), FMT_INT),
     ], 3)
@@ -474,7 +627,14 @@ def _dimensionamento(ws, c):
         ("Eventos por segundo", w.get("eps"), FMT_NUM),
         ("vCPU", w.get("vcpu"), FMT_NUM),
         ("Memória (GB)", w.get("ram_gb"), FMT_NUM),
+        ("Dados do indexer (GB)", w.get("dados_indexer_gb"), FMT_NUM),
+        ("Categorias no indexer", w.get("categorias_indexer"), FMT_INT),
+        ("GB por categoria", w.get("gb_categoria"), FMT_NUM),
+        ("GB de CTI", w.get("gb_cti"), FMT_NUM),
+        ("GB de sistema e pacotes (fixo)", w.get("gb_sistema"), FMT_NUM),
+        ("Fator do disco (dados × fator + sistema)", w.get("fator_disco"), FMT_NUM),
         ("Disco (GB)", w.get("disco_gb"), FMT_NUM),
+        ("Valor do HA cobrado, por mês", w.get("ha_mensal"), FMT_BRL),
         ("Arquivo de logs (GB)", w.get("arquivo_gb"), FMT_NUM),
         ("Meses de arquivo", w.get("archive_meses"), FMT_INT),
         ("Réplicas do indexador", w.get("replicas"), FMT_INT),
@@ -580,11 +740,13 @@ def gerar_xlsx(p: dict, pid: int, modo: str) -> bytes:
     ws_resumo = wb.active
     ws_resumo.title = "Resumo"
     ws_comp = wb.create_sheet("Composição de preço")
+    ws_mont = wb.create_sheet("Como o preço é montado")
     ws_hosts = wb.create_sheet("Escopo de hosts")
     ws_ativ = wb.create_sheet("Atividades")
 
     refs = {}
     refs.update(_composicao(ws_comp, c, p, pid))
+    _montagem(ws_mont, c)
     refs.update(_escopo_hosts(ws_hosts, c, interno))
     _atividades(ws_ativ, c)
     _resumo(ws_resumo, c, p, pid, refs, interno)

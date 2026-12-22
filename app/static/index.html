@@ -256,7 +256,7 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
     <p class="resumo" id="socResumo"></p>
     <h3>Retenção</h3>
     <div class="cols">
-      <div><label for="rep">Nós do indexer</label><select id="rep"><option value="1">Nó único, sem réplica</option><option value="2">Cluster, com uma réplica</option></select></div>
+      <div><label for="rep">Nós do indexer</label><select id="rep"><option value="1">Nó único, sem HA</option><option value="2">2 nós, com HA e réplica dos dados</option><option value="3">3 nós, com HA e réplica dos dados</option></select></div>
       <div><label for="arm">Guardar o archive do evento bruto por</label><select id="arm">
         <option value="0">Sem archive</option><option value="3">3 meses</option><option value="6">6 meses</option>
         <option value="12" selected>12 meses (1 ano)</option><option value="24">24 meses (2 anos)</option><option value="60">60 meses (5 anos)</option></select></div>
@@ -469,6 +469,7 @@ th.cmp-sel{background:#0b5ea8;color:#fff}
 </div>
 <div id="folha"></div>
 <img id="logoBase" src="__LOGO_SRC__" alt="" style="display:none">
+<script src="/composicao.js"></script>
 <div id="toast" role="status"></div>
 
 <script>
@@ -637,13 +638,27 @@ function calc(){
   const categorias=new Set();
   W.forEach((w,i)=>{const a=inp('wa'+i);fps+=a*w[2];g90+=a*w[3];if(a>0){categorias.add(w[4]||w[0]);wdet.push({tipo:w[0],agentes:a})}});
   const cats=categorias.size;
-  const wData=(g90*pv('wret')/90+cats*pv('wazuh_gb_categoria')+pv('wazuh_gb_cti'))*rep;
+  // HA: nos do indexer (1, 2 ou 3). Sem agentes nao ha indexer, entao nao ha HA.
+  const nos=ag>0?rep:1, extras=nos-1;
+  const dadosBase=g90*pv('wret')/90+cats*pv('wazuh_gb_categoria')+pv('wazuh_gb_cti');
+  // dados do indexer em uma copia (no principal). A copia extra (wazuh_replicas) nao fica aqui: entra no HA,
+  // para nao ser contada duas vezes. Com 2 ou 3 nos, o fator de replica (1 + copias) so aparece no HA.
+  const fatorRep=nos>1?1+pv('wazuh_replicas'):1;
+  const wData=dadosBase;
   // disco = 1,5 x dados do indexer + espaco fixo do sistema e pacotes (50 GB); so existe com agentes
   const wDisk=ag>0?wData*pv('wazuh_fator_disco')+pv('wazuh_gb_sistema'):0;
-  const aio=ag<=pv('wazuh_aio_limite'), wCpu=(aio?pv('wazuh_vcpu_min'):pv('wazuh_vcpu_rec'))/pv('oci_vcpu_por_ocpu'), wRam=aio?pv('wazuh_ram_min'):pv('wazuh_ram_rec');
+  const aio=ag<=pv('wazuh_aio_limite'), nodeOCPU=(aio?pv('wazuh_vcpu_min'):pv('wazuh_vcpu_rec'))/pv('oci_vcpu_por_ocpu'), nodeRam=aio?pv('wazuh_ram_min'):pv('wazuh_ram_rec');
+  const wCpu=nodeOCPU, wRam=nodeRam;
   const epsC=ag*pv('epa');
   const arGB=arm?epsC*pv('dias_por_mes')*86400*pv('evb')*(pv('cmp')/100)/1e9*arm:0;
-  const wc=[wCpu*oc, wRam*orm, wDisk*obl, arGB*oar], sInf=wc[0]+wc[1]+wc[2]+wc[3];
+  // cada no extra tem a sua vCPU, memoria e disco de sistema (50 GB); o HA cobra tambem a copia extra dos dados
+  const haCpu=extras*nodeOCPU*oc, haRam=extras*nodeRam*orm;
+  const haDiscoRep=nos>1?dadosBase*(fatorRep-1)*pv('wazuh_fator_disco'):0;
+  const haDiscoSis=extras*pv('wazuh_gb_sistema');
+  const haDiscoGB=haDiscoRep+haDiscoSis;
+  const haInfra=haCpu+haRam+haDiscoGB*obl;
+  const haMensal=sOn?haInfra*pv('ha_fator_preco'):0;
+  const wc=[nodeOCPU*oc*nos, nodeRam*orm*nos, wDisk*obl, arGB*oar], sInf=wc[0]+wc[1]+wc[2]+wc[3];
 
   // ----- Time: custo e capacidade (so para a margem) -----
   const pool=pv('pool'), spN=pv('split'), spS=100-spN, occ=pv('occ')/100;
@@ -664,9 +679,35 @@ function calc(){
   const N=nOn?comercial(servico(tabN,srv+eq,pv('pn_min_'+(tN+1))),meses,combo):null;
   const S=sOn?comercial(servico(tabS,ag,pv('ps_min_'+(tS+1))),meses,combo):null;
   const horasH=inp('horas'), horasV=horasH*pv('hora_esp');
-  const mN=N?N.mensal:0, mS=S?S.mensal:0, servs=mN+mS, P=servs+horasV;
+  const mN=N?N.mensal:0, mS=S?S.mensal:0, servs=mN+mS, P=servs+horasV+haMensal;
   const su=(N?N.setup:0)+(S?S.setup:0);
   const tcv=P*meses+su, piso=P*(1-pv('desc_vend')/100);
+
+  // ----- Composicao do preco, passo a passo: guardada com a proposta (tela, impressao e Excel leem daqui) -----
+  const arred=x=>+(+x||0).toFixed(2);
+  const nivelTxt=(tab,t)=>(MATRIZ[tab].filter(r=>r[0]==='nivel')[t]||[])[1]||'';
+  const faixasVol=[0,1,2,3,4].map(k=>{
+    const L=[0,pv('vol_lim_1'),pv('vol_lim_2'),pv('vol_lim_3'),pv('vol_lim_4')], D=[0,pv('vol_desc_1'),pv('vol_desc_2'),pv('vol_desc_3'),pv('vol_desc_4')];
+    return {ini:k===0?1:L[k]+1, fim:k<4?L[k+1]:null, desc:D[k]};
+  });
+  const blocoComp=(X,extra)=>X?{...extra, tabela:arred(X.tab), desc_vol_pct:+(X.f*100).toFixed(2), desc_vol:arred(X.vol),
+    minimo:arred(X.minimo), ajuste_minimo:arred(X.minAj), base:arred(X.base),
+    combo_pct:+(X.cbPct||0).toFixed(2), combo:arred(X.comboV), prazo_meses:meses, prazo_pct:+(X.pzPct||0).toFixed(2), prazo:arred(X.prazoV),
+    mensal:arred(X.mensal), setup_fator:X.fzSetup||0, setup:arred(X.setup)}:null;
+  const COMP={versao:1, faixas_volume:faixasVol,
+    noc:blocoComp(N,{tier:'Tier '+(tN+1), tier_nome:nivelTxt('noc',tN), ativos:srv+eq, servidores:srv, equipamentos:eq, nao_conta:nao,
+      preco_servidor:pv('pn_srv_'+(tN+1)), preco_equipamento:pv('pn_eq_'+(tN+1)),
+      tab_servidores:arred(srv*pv('pn_srv_'+(tN+1))), tab_equipamentos:arred(eq*pv('pn_eq_'+(tN+1)))}),
+    soc:blocoComp(S,{tier:'Tier '+(tS+1), tier_nome:nivelTxt('soc',tS), ativos:ag, estacoes:est, servidores:srvS, fontes_log:logS,
+      preco_estacao:pv('ps_est_'+(tS+1)), preco_servidor:pv('ps_srv_'+(tS+1)), preco_fonte:pv('ps_log_'+(tS+1)),
+      tab_estacoes:arred(est*pv('ps_est_'+(tS+1))), tab_servidores:arred(srvS*pv('ps_srv_'+(tS+1))), tab_fontes:arred(logS*pv('ps_log_'+(tS+1)))}),
+    horas:{horas:horasH, valor_hora:pv('hora_esp'), mensal:arred(horasV)},
+    ha:(sOn&&nos>1)?{nos, nos_extras:extras, fator_replica:fatorRep, vcpu_no:aio?pv('wazuh_vcpu_min'):pv('wazuh_vcpu_rec'), ram_no:nodeRam,
+      cpu_oci:arred(haCpu), ram_oci:arred(haRam),
+      disco_rep_gb:+haDiscoRep.toFixed(1), disco_rep_oci:arred(haDiscoRep*obl),
+      disco_sis_gb:+haDiscoSis.toFixed(1), disco_sis_oci:arred(haDiscoSis*obl),
+      custo_oci:arred(haInfra), fator_preco:pv('ha_fator_preco'), mensal:arred(haMensal)}:null,
+    total:{mensal_servicos:arred(servs), mensal:arred(P), setup:arred(su), meses, tcv:arred(tcv), desc_vend_pct:pv('desc_vend'), piso:arred(piso)}};
 
   painel('N',nOn,N,meses,'Tier '+(tN+1)+': '+(MATRIZ.noc.filter(r=>r[0]==='nivel')[tN]||[])[1],
     int(srv)+' servidores ou VMs + '+int(eq)+' equipamentos de rede');
@@ -693,7 +734,10 @@ function calc(){
 
   // ----- Margem interna (nao vai para o cliente) -----
   const txp=Math.min(95,pv('tx')), tx=txp/100;
-  const infra=(nOn?nInf:0)+(sOn?sInf:0);
+  // o custo de vCPU e memoria de todos os nos ja esta em sInf (wc); o HA so acrescenta o disco dele
+  // (copia extra e disco de sistema dos nos extras). Assim nada entra duas vezes na margem.
+  const haDiscoCusto=haDiscoGB*obl;
+  const infra=(nOn?nInf:0)+(sOn?sInf+haDiscoCusto:0);
   const timeC=(nOn?timeN:0)+(sOn?timeS:0);
   const espC=horasH*pv('ch');
   const custoM=infra+timeC+espC;
@@ -745,7 +789,7 @@ function calc(){
         precos:[1,2,3].map(t=>pv(pre+t))});
     });
   });
-  [['Estação de trabalho','ps_est_'],['Servidor','ps_srv_'],['Outra fonte de log, sem agente','ps_log_']].forEach(([tipo,pre])=>{
+  [['Estação de trabalho','ps_est_'],['Servidor','ps_srv_'],[Composicao.DISPOSITIVOS,'ps_log_']].forEach(([tipo,pre])=>{
     linhasHost.push({grupo:'SOC', tipo, qtd:d2(pv('epa'))+' eventos/s',
       tempo:pv('epa')*cEp, infra:infraPorAgente, precos:[1,2,3].map(t=>pv(pre+t))});
   });
@@ -771,9 +815,12 @@ function calc(){
   const DIM={versao:1,intervalo_s:iv,nocContratado:nOn,socContratado:sOn,
     grupos:T.map((t,i)=>({grupo:t[0],descricao:t[1]||'',qtd:inp('q'+i),nivel:OPC_COMPL[Math.min(3,sel('l'+i,0))],classe:sel('c'+i,2)})),
     zabbix:nOn?{tier:zt[1],limite_metricas:zt[0],vcpu:zt[2],ram_gb:zt[3],vcpu_oci:zCpu,disco_gb:zDisk,backup_gb:zBk,proxies:loc,
+      disco_historico_gb:zHist,disco_tendencia_gb:zTr,disco_eventos_gb:zEvt,backup_pct:pv('bkp'),
       custos:{cpu:zc[0],ram:zc[1],disco:zc[2],backup:zc[3],total:nInf}}:null,
     wazuh:sOn?{modo:aio?'minimo':'recomendado',estacoes:est,servidores:srvS,fontes_log:logS,ativos:ag,eps:epsC,
-      vcpu:wCpu,ram_gb:wRam,disco_gb:wDisk,arquivo_gb:arGB,replicas:rep,archive_meses:arm,
+      vcpu:wCpu,ram_gb:wRam,disco_gb:wDisk,arquivo_gb:arGB,replicas:nos,archive_meses:arm,ha_mensal:arred(haMensal),
+      dados_indexer_gb:wData,gb_90d:g90,categorias_indexer:cats,gb_categoria:pv('wazuh_gb_categoria'),gb_cti:pv('wazuh_gb_cti'),
+      gb_sistema:pv('wazuh_gb_sistema'),fator_disco:pv('wazuh_fator_disco'),retencao_dias:pv('wret'),
       endpoints:W.map((w,i)=>({tipo:w[0],agentes:inp('wa'+i),eps:inp('wa'+i)*w[2],gb_90d:inp('wa'+i)*w[3]})).filter(x=>x.agentes>0),
       custos:{cpu:wc[0],ram:wc[1],disco:wc[2],archive:wc[3],total:sInf}}:null,
     oci:{ocpu:oc,ram_gb:orm,bloco_gb:obl,archive_gb:oar}};
@@ -783,14 +830,15 @@ function calc(){
       agentes:wdet,archive_meses:arm,nos_indexer:rep,horas:horasH,tiers:{noc:tN+1,soc:tS+1},
       adds:ADDS,aps_controladora:el('apsCtrl').checked,classes:T.map((t,i)=>({grupo:t[0],classe:sel('c'+i,2)}))},
     resultado:{dimensionamento:DIM,dispositivos:hosts,metricas:metrics,nvps:+nvps.toFixed(2),eps:+epsC.toFixed(1),
-      faixa_zabbix:zt[1],infra_noc:+(nOn?nInf:0).toFixed(2),infra_soc:+(sOn?sInf:0).toFixed(2),
+      faixa_zabbix:zt[1],infra_noc:+(nOn?nInf:0).toFixed(2),infra_soc:+(sOn?sInf+haDiscoCusto:0).toFixed(2),
       time_noc:+(nOn?timeN:0).toFixed(2),time_soc:+(sOn?timeS:0).toFixed(2),
       custo_por_nvps:+cNv.toFixed(4),custo_por_eps:+cEp.toFixed(4),
       mensalidade:+P.toFixed(2),setup:+su.toFixed(2),piso:+piso.toFixed(2),
       mensal_noc:+mN.toFixed(2),mensal_soc:+mS.toFixed(2),setup_noc:+(N?N.setup:0).toFixed(2),setup_soc:+(S?S.setup:0).toFixed(2),
       horas_mes:+horasV.toFixed(2),horas_h:horasH,desc_noc_brl:+(N?N.vol+N.prazoV+N.comboV:0).toFixed(2),desc_soc_brl:+(S?S.vol+S.prazoV+S.comboV:0).toFixed(2),
       desc_total_brl:+dv.toFixed(2),tcv:+tcv.toFixed(2),margem:+marg.toFixed(2),meses,
-      escopo:{noc:escopoSnapshot('noc',tN),soc:escopoSnapshot('soc',tS),horas:{noc:pv('setup_tier_t'+(tN+1)),soc:pv('setup_tier_t'+(tS+1)),tier_noc:tN+1,tier_soc:tS+1}}}};
+      escopo:{noc:escopoSnapshot('noc',tN),soc:escopoSnapshot('soc',tS),horas:{noc:pv('setup_tier_t'+(tN+1)),soc:pv('setup_tier_t'+(tS+1)),tier_noc:tN+1,tier_soc:tS+1}},
+      composicao:COMP}};
 }
 function cap(ids,msg,share){
   const used=pv('occ'),free=100-used,s2=Math.min(share,free),over=Math.max(0,share-free);
@@ -882,6 +930,7 @@ function folha(d,modo){
     '<h2>Composição de preço</h2>'+
     '<table><thead><tr><th>Serviço</th><th class="n">Mensalidade</th><th class="n">Setup, uma vez</th></tr></thead><tbody>'+linhas+
     '<tr class="tot"><td>Total</td><td class="n">'+vv(d.mensalidade)+'</td><td class="n">'+vv(d.setup)+'</td></tr></tbody></table>';
+  h+='<h2>Como o valor foi montado</h2>'+Composicao.composicaoHTML(d,{interno:!exec});
   if(d.escopo)h+=escopoFolha(d,exec,temN,temS);
   if(!exec){
     h+='<h2>Escopo e dimensionamento</h2>'+
@@ -892,15 +941,8 @@ function folha(d,modo){
             '<tr><td>Faixa do Zabbix</td><td class="n">'+esc(d.faixa_zabbix||'—')+'</td></tr>':'')+
       (temS?'<tr><td>Volume SOC (EPS)</td><td class="n">'+numPt(d.eps,1)+'</td></tr>':'')+
     '</tbody></table>'+
-    '<h2>Detalhamento de custo e margem (uso interno)</h2>'+
-    '<table><thead><tr><th>Item (mensal, exceto setup)</th><th class="n">NOC</th><th class="n">SOC</th><th class="n">Total</th></tr></thead><tbody>'+
-      '<tr><td>Custo da infraestrutura</td><td class="n">'+vv(d.infra_noc)+'</td><td class="n">'+vv(d.infra_soc)+'</td><td class="n">'+vv(somaOp(d.infra_noc,d.infra_soc))+'</td></tr>'+
-      '<tr><td>Custo do time</td><td class="n">'+vv(d.time_noc)+'</td><td class="n">'+vv(d.time_soc)+'</td><td class="n">'+vv(somaOp(d.time_noc,d.time_soc))+'</td></tr>'+
-      '<tr><td>Descontos (volume, prazo e combo)</td><td class="n">'+vv(d.desc_noc_brl)+'</td><td class="n">'+vv(d.desc_soc_brl)+'</td><td class="n">'+vv(d.desc_total_brl)+'</td></tr>'+
-      '<tr><td>Mensalidade</td><td class="n">'+vv(d.mensal_noc)+'</td><td class="n">'+vv(d.mensal_soc)+'</td><td class="n">'+vv(d.mensalidade)+'</td></tr>'+
-      '<tr><td>Setup, uma vez</td><td class="n">'+vv(d.setup_noc)+'</td><td class="n">'+vv(d.setup_soc)+'</td><td class="n">'+vv(d.setup)+'</td></tr>'+
-      '<tr class="tot"><td>Margem sobre a receita líquida</td><td></td><td></td><td class="n">'+(d.margem==null?'—':pc(d.margem))+'</td></tr>'+
-    '</tbody></table>'+
+    Composicao.dimensionamentoHTML(d)+
+    Composicao.custoHTML(d)+
     '<p class="aviso">Versão interna. Não entregue ao cliente.</p>';
   }
   h+='<div class="rod">Valores em reais (R$), com impostos inclusos. '+(exec?'Visão do cliente: resumo comercial sem custos internos.':'Versão interna com custos e margem.')+

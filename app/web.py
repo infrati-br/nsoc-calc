@@ -35,10 +35,18 @@ SQL_PARAMETROS = (
 )
 
 
+def _embutir_composicao(html: str) -> str:
+    """A CSP da aplicacao so aceita script inline: o composicao.js entra no HTML, no lugar da tag."""
+    pasta = os.path.join(os.path.dirname(__file__), "static")
+    with open(os.path.join(pasta, "composicao.js"), encoding="utf-8") as f:
+        js = f.read()
+    return html.replace('<script src="/composicao.js"></script>', "<script>\n" + js + "\n</script>")
+
+
 def carregar_pagina() -> str:
     pasta = os.path.join(os.path.dirname(__file__), "static")
     with open(os.path.join(pasta, "index.html"), encoding="utf-8") as f:
-        html = f.read()
+        html = _embutir_composicao(f.read())
     with open(os.path.join(pasta, "logo-infrati.png"), "rb") as f:
         logo = "data:image/png;base64," + base64.b64encode(f.read()).decode()
     return html.replace("__LOGO_SRC__", logo)
@@ -47,7 +55,8 @@ def carregar_pagina() -> str:
 def pagina_estatica(nome: str) -> Response:
     pasta = os.path.join(os.path.dirname(__file__), "static")
     with open(os.path.join(pasta, nome), encoding="utf-8") as f:
-        return Response(f.read(), mimetype="text/html", headers={"Content-Type": "text/html; charset=utf-8"})
+        html = _embutir_composicao(f.read())
+    return Response(html, mimetype="text/html", headers={"Content-Type": "text/html; charset=utf-8"})
 
 
 def create_app(config: Config | None = None, banco=None) -> Flask:
@@ -247,13 +256,5 @@ def create_app(config: Config | None = None, banco=None) -> Flask:
     @app.get("/graficos")
     def pagina_graficos():
         return pagina_estatica("graficos.html")
-
-    @app.get("/api/auditoria")
-    def listar_auditoria():
-        linhas, _ = db.run(
-            "SELECT a.chave, p.rotulo, a.valor_anterior, a.valor_novo, a.usuario, a.em "
-            "FROM auditoria a LEFT JOIN parametros p ON p.chave = a.chave ORDER BY a.id DESC LIMIT 200"
-        )
-        return jsonify(linhas)
 
     return app

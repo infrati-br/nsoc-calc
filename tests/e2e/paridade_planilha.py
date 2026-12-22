@@ -51,7 +51,8 @@ def banco():
               "migrations/003_textos_neutros.sql", "migrations/004_tiers_setup.sql",
               "migrations/005_eventos_indexados.sql", "migrations/006_planilha.sql",
               "migrations/007_iot_ping.sql", "migrations/008_limpeza.sql",
-              "migrations/009_wifi_equipamento.sql", "migrations/010_disco_v5.sql"]:
+              "migrations/009_wifi_equipamento.sql", "migrations/010_disco_v5.sql",
+              "migrations/011_rotulo_dispositivos_rede.sql", "migrations/012_ha_replicas.sql"]:
         c.executescript(open(os.path.join(RAIZ, f), encoding="utf-8").read())
     return c
 
