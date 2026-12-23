@@ -87,8 +87,12 @@ function servico(tab,n,minimo){
 // Combo (so com NOC e SOC juntos) e prazo. Setup = mensalidade do servico x fator do prazo.
 function comercial(s,meses,combo){
   const cb=combo?pv('desc_combo')/100:0;
-  const aposCombo=s.base*(1-cb), pz=pv('prz_'+meses)/100;
-  const prazoV=aposCombo*pz, mensal=aposCombo-prazoV, comboV=s.base-aposCombo;
+  const pz=pv('prz_'+meses)/100;
+  // o minimo do tier e piso do preço final: combo e prazo nunca levam abaixo dele
+  const comboV=Math.min(s.base*cb, Math.max(0,s.base-s.minimo));
+  const aposCombo=s.base-comboV;
+  const prazoV=Math.min(aposCombo*pz, Math.max(0,aposCombo-s.minimo));
+  const mensal=aposCombo-prazoV;
   return {...s,comboV,prazoV,mensal,setup:mensal*pv('setup_'+meses),cbPct:cb*100,pzPct:pz*100,fzSetup:pv('setup_'+meses)};
 }
 function bandsVol(box,n,un){
