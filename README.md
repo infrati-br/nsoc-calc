@@ -14,7 +14,7 @@ app/
   openapi.json  especificação da API (OpenAPI 3.0.3), servida em /api/openapi.json
   config.py     variáveis de ambiente
   static/       página e logotipo
-tests/          204 testes unitários e de segurança (pytest), inclusive a validação do token do Access; e2e em tests/e2e (ver abaixo)
+tests/          212 testes unitários e de segurança (pytest), inclusive a validação do token do Access; e2e em tests/e2e (ver abaixo)
 schema.sql      estrutura do banco (referência)
 seed.sql        parâmetros iniciais (referência; sem chaves antigas)
 migrations/     alterações do banco, em ordem: 002 a 013

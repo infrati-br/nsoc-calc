@@ -209,6 +209,9 @@
 <h3>Conferência com a planilha</h3>
 <p>Com os valores iniciais e o cenário <i>2 × INF-INT, 1 × AD, 1 × WEB-CPX</i>, com board incluído, o app dá 97,15 h e R$ 24.107,65 em gray box; 106,465 h e R$ 26.419,15 em black box; 87,835 h e R$ 21.796,14 em white box. A planilha, recalculada com o mesmo cenário, dá os mesmos valores. Esses números são testados em <code>tests/test_pentest.py</code>.</p>
 
+<h3>Observação de cada item</h3>
+<p>Cada alvo da cotação tem um campo de observação, para escrever o que vai na proposta impressa (por exemplo, o domínio ou o escopo daquele alvo). É texto livre, de até 200 caracteres. Não entra no cálculo: a observação só acompanha o item no resultado. Um alvo sob consulta não tem horas, então não aparece no resultado com a sua observação.</p>
+
 <h3>Antes de usar</h3>
 <ul>
   <li>A migração <code>013_pentest_parametros.sql</code> precisa ser aplicada no D1, com cópia das tabelas antes. Sem ela, a tela responde com erro 409 (parâmetros ainda não cadastrados).</li>

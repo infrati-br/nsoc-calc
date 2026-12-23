@@ -178,6 +178,7 @@ VALIDADORES_TABELA = {
 _RE_CODIGO = re.compile(r"^[A-Za-z0-9_-]{1,30}$")
 _RE_MODALIDADE = re.compile(r"^[a-z]{1,20}$")
 _LIMITE_ITENS_PENTEST = 50
+_LIMITE_OBSERVACAO = 200
 
 
 def _pentest_alvos(linhas):
@@ -231,7 +232,10 @@ def pentest_cotacao(corpo) -> dict:
             raise ErroHttp(400, "Alvo inválido.")
         if isinstance(qtd, bool) or not isinstance(qtd, int) or not (1 <= qtd <= 100_000):
             raise ErroHttp(400, "Quantidade deve ser um número inteiro entre 1 e 100.000.")
-        limpos.append({"alvo": alvo, "quantidade": qtd})
+        observacao = it.get("observacao", "")
+        if not isinstance(observacao, str) or len(observacao) > _LIMITE_OBSERVACAO:
+            raise ErroHttp(400, f"Observação deve ser texto de até {_LIMITE_OBSERVACAO} caracteres.")
+        limpos.append({"alvo": alvo, "quantidade": qtd, "observacao": observacao.strip()})
     projeto_corpo = corpo.get("projeto", {})
     if not isinstance(projeto_corpo, dict):
         raise ErroHttp(400, "Projeto inválido.")
