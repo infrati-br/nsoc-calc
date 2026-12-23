@@ -24,7 +24,8 @@ async def main():
     def ok(nome, cond, extra=""):
         resultados.append((nome, bool(cond), extra))
 
-    parametros_no_banco = len(api("/api/parametros"))
+    # A tela de parametros nao mostra o grupo pentest (tem tela propria).
+    parametros_no_banco = len([x for x in api("/api/parametros") if x["grupo"] != "pentest"])
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         pg = await b.new_page()
@@ -106,7 +107,7 @@ async def main():
            await pp.locator("#params input[data-chave]").count() == parametros_no_banco,
            f"{await pp.locator('#params input[data-chave]').count()} de {parametros_no_banco}")
         ok("parametros: grupo de preco por ativo existe", await pp.locator("#g-preco").count() == 1)
-        ok("parametros: tabelas de inventario, tiers, fabricantes, pentest", await pp.locator("#tabelas [data-tab]").count() == 8)
+        ok("parametros: tabelas de inventario, tiers e fabricantes (sem pentest)", await pp.locator("#tabelas [data-tab]").count() == 6)
         ok("parametros: matrizes de tiers editaveis (NOC e SOC)", await pp.locator("table[data-matriz=tiers_noc]").count() == 1 and await pp.locator("table[data-matriz=tiers_soc]").count() == 1)
         await pp.fill("input[data-chave=dias_por_mes]", "31"); await pp.wait_for_timeout(100)
         ok("parametros: botao mostra 1 alteracao", "1 alteração" in await pp.inner_text("#salvarParams"))

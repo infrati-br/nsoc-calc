@@ -292,6 +292,10 @@ def create_app(config: Config | None = None, banco=None) -> Flask:
     def pagina_pentest():
         return pagina_estatica("pentest.html")
 
+    @app.get("/pentest/parametros")
+    def pagina_pentest_parametros():
+        return pagina_estatica("pentest_parametros.html")
+
     @app.get("/api/pentest/configuracao")
     def pentest_configuracao():
         c = carregar_pentest(db)

@@ -1,6 +1,6 @@
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const el=id=>document.getElementById(id);
-const GRUPOS={preco:'Preço por ativo e por tier (planilha)',volume:'Desconto por volume',prazo:'Prazo e setup',comercial:'Combo, alçada e horas',noc:'NOC (Zabbix)',soc:'SOC (Wazuh)',time:'Time',margem:'Impostos, margem e custo interno',infra:'Infraestrutura OCI',formula:'Fórmulas e premissas técnicas',pentest:'Pentest (teste de intrusão)'};
+const GRUPOS={preco:'Preço por ativo e por tier (planilha)',volume:'Desconto por volume',prazo:'Prazo e setup',comercial:'Combo, alçada e horas',noc:'NOC (Zabbix)',soc:'SOC (Wazuh)',time:'Time',margem:'Impostos, margem e custo interno',infra:'Infraestrutura OCI',formula:'Fórmulas e premissas técnicas'};
 const AJUDA={
   tiers_noc:'Linhas de nível (tiers) no topo, depois os itens. Status: incluso, não incluso, add-on ou sim. O texto abaixo de cada tier aparece na proposta. Um tier novo também precisa de horas de implantação (setup_tier_t1..3).',
   tiers_soc:'Linhas de nível (tiers) no topo, depois os itens. Status: incluso, não incluso, add-on ou sim. O texto abaixo de cada tier aparece na proposta. Um tier novo também precisa de horas de implantação (setup_tier_t1..3).',
@@ -182,10 +182,11 @@ async function salvarTabela(chave){
 
 async function carregar(){
   try{
-    PARAMS=await api('/api/parametros');
+    // O pentest tem tela propria (/pentest/parametros): aqui ele nao aparece nem e salvo.
+    PARAMS=(await api('/api/parametros')).filter(p=>p.grupo!=='pentest');
     ORIG={};PARAMS.forEach(p=>ORIG[p.chave]=p.valor);
     renderParams();
-    TABELAS=await api('/api/tabelas');
+    TABELAS=(await api('/api/tabelas')).filter(t=>!t.chave.startsWith('pentest_'));
     renderTabelas();
   }catch(e){msg('msgParams','Não foi possível carregar: '+e.message,'erro')}
 }
