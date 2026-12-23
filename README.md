@@ -11,9 +11,10 @@ app/
   d1.py         cliente do D1 pela API REST
   acesso.py     valida o JWT do Cloudflare Access em cada requisição
   validacao.py  regras de entrada, sem banco e sem rede
+  openapi.json  especificação da API (OpenAPI 3.0.3), servida em /api/openapi.json
   config.py     variáveis de ambiente
   static/       página e logotipo
-tests/          183 testes unitários e de segurança (pytest), inclusive a validação do token do Access; e2e em tests/e2e (ver abaixo)
+tests/          204 testes unitários e de segurança (pytest), inclusive a validação do token do Access; e2e em tests/e2e (ver abaixo)
 schema.sql      estrutura do banco (referência)
 seed.sql        parâmetros iniciais (referência; sem chaves antigas)
 migrations/     alterações do banco, em ordem: 002 a 013

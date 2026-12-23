@@ -52,8 +52,6 @@ class BancoFalso:
             return [p for p in self.propostas if p["id"] == params[0]], {}
         if s.startswith("SELECT json FROM tabelas"):
             return ([{"json": '[["Links", "", 31, 0, 1]]'}] if params[0] == "inventario" else []), {}
-        if s.startswith("SELECT a.chave"):
-            return list(self.auditoria), {}
         raise AssertionError("SQL nao esperado: " + s)
 
 

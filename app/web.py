@@ -31,6 +31,7 @@ CABECALHOS_SEGURANCA = {
 }
 
 PASTA_STATIC = os.path.join(os.path.dirname(__file__), "static")
+OPENAPI_ARQUIVO = os.path.join(os.path.dirname(__file__), "openapi.json")
 # Scripts e estilos das telas ficam em arquivos (a CSP nao aceita codigo inline). So estes tipos sao servidos.
 TIPOS_RECURSO = {"js": "application/javascript", "css": "text/css"}
 
@@ -146,6 +147,13 @@ def create_app(config: Config | None = None, banco=None) -> Flask:
     @app.get("/api/saude")
     def saude():
         return jsonify(ok=True, versao=VERSAO)
+
+    with open(OPENAPI_ARQUIVO, encoding="utf-8") as f:
+        especificacao = json.load(f)
+
+    @app.get("/api/openapi.json")
+    def openapi_json():
+        return jsonify(especificacao)
 
     @app.get("/recursos/<tipo>/<nome>")
     def recurso(tipo, nome):

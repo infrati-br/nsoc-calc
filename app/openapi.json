@@ -1,0 +1,590 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "NOC/SOC calc - API",
+    "version": "1.1.0",
+    "description": "API da calculadora de precificação de NOC, SOC e pentest (InfraTI).\n\n**Autenticação.** Todas as rotas em `/api/` exigem o Cloudflare Access: o token `Cf-Access-Jwt-Assertion` (cabeçalho) ou o cookie `CF_Authorization`. Sem o token, a resposta é `401`. Exceção: `GET /api/saude`. Quando o servidor não tem `CF_ACCESS_TEAM_DOMAIN` e `CF_ACCESS_AUD` configurados (só desenvolvimento e testes), o token não é validado.\n\n**Erros.** Todo erro responde JSON no formato `{\"erro\": \"mensagem\"}`.\n\n**Formato.** Requisições com corpo usam `Content-Type: application/json`; qualquer outro tipo responde `415`. O corpo tem no máximo 256 KB (`413`).\n\n**Alterações.** Mudanças de parâmetros e de tabelas ficam na auditoria, com quem fez e quando. Exclusões de propostas também.\n\n**Cálculos.** O pentest é calculado no servidor. Nenhum valor, hora, fator ou método fica fixo no código: tudo vem de parâmetros (`GET /api/pentest/configuracao`)."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Mesmo host da aplicação"
+    }
+  ],
+  "tags": [
+    {"name": "Saude", "description": "Estado do serviço"},
+    {"name": "Parametros", "description": "Parâmetros de precificação (grupo, valor, unidade, fonte)"},
+    {"name": "Propostas", "description": "Cotações salvas, exportação para Excel e exclusão"},
+    {"name": "Tabelas", "description": "Tabelas de fabricante, inventário, tiers e alvos do pentest"},
+    {"name": "Pentest", "description": "Configuração e cálculo da calculadora de pentest"},
+    {"name": "Documentacao", "description": "Esta especificação"}
+  ],
+  "security": [
+    {"CloudflareAccessHeader": []},
+    {"CloudflareAccessCookie": []}
+  ],
+  "paths": {
+    "/api/saude": {
+      "get": {
+        "tags": ["Saude"],
+        "operationId": "verificarSaude",
+        "summary": "Verifica se o serviço está no ar",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Serviço no ar",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Saude"}}}
+          }
+        }
+      }
+    },
+    "/api/parametros": {
+      "get": {
+        "tags": ["Parametros"],
+        "operationId": "listarParametros",
+        "summary": "Lista todos os parâmetros",
+        "responses": {
+          "200": {
+            "description": "Parâmetros, ordenados por grupo e chave",
+            "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/Parametro"}}}}
+          },
+          "401": {"$ref": "#/components/responses/Acesso"},
+          "500": {"$ref": "#/components/responses/Interno"}
+        }
+      },
+      "put": {
+        "tags": ["Parametros"],
+        "operationId": "gravarParametros",
+        "summary": "Altera um ou mais parâmetros",
+        "description": "Grava só as mudanças reais (valor igual ao atual é ignorado). Cada mudança vai para a auditoria com o usuário que a fez. A chave precisa existir e o valor precisa ser um número entre 0 e 1 000 000 000 000.",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"type": "array", "maxItems": 200, "items": {"$ref": "#/components/schemas/ParametroMudanca"}}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Quantidade de parâmetros efetivamente alterados",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Alterados"}}}
+          },
+          "400": {"$ref": "#/components/responses/Requisicao"},
+          "401": {"$ref": "#/components/responses/Acesso"},
+          "413": {"$ref": "#/components/responses/CorpoGrande"},
+          "415": {"$ref": "#/components/responses/TipoErrado"},
+          "500": {"$ref": "#/components/responses/Interno"}
+        }
+      }
+    },
+    "/api/propostas": {
+      "get": {
+        "tags": ["Propostas"],
+        "operationId": "listarPropostas",
+        "summary": "Lista as cotações salvas",
+        "description": "Devolve as 200 cotações mais recentes, da mais nova para a mais antiga. O campo `resultado` vem como texto JSON.",
+        "responses": {
+          "200": {
+            "description": "Cotações (resumo)",
+            "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/PropostaResumo"}}}}
+          },
+          "401": {"$ref": "#/components/responses/Acesso"},
+          "500": {"$ref": "#/components/responses/Interno"}
+        }
+      },
+      "post": {
+        "tags": ["Propostas"],
+        "operationId": "criarProposta",
+        "summary": "Salva uma cotação",
+        "description": "`entrada`, `parametros` e `resultado` precisam ser objetos. Se vierem de outro tipo, são gravados como `{}`. Cada um pode ter até 100 000 caracteres ao ser serializado. `servico` fora de `both`, `noc` e `soc` vira `both`.",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PropostaNova"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Cotação salva",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Criada"}}}
+          },
+          "400": {"$ref": "#/components/responses/Requisicao"},
+          "401": {"$ref": "#/components/responses/Acesso"},
+          "413": {"$ref": "#/components/responses/CorpoGrande"},
+          "415": {"$ref": "#/components/responses/TipoErrado"},
+          "500": {"$ref": "#/components/responses/Interno"}
+        }
+      }
+    },
+    "/api/propostas/{pid}": {
+      "parameters": [{"$ref": "#/components/parameters/Pid"}],
+      "get": {
+        "tags": ["Propostas"],
+        "operationId": "obterProposta",
+        "summary": "Obtém uma cotação completa",
+        "description": "`entrada`, `parametros` e `resultado` vêm como texto JSON.",
+        "responses": {
+          "200": {
+            "description": "Cotação completa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Proposta"}}}
+          },
+          "400": {"$ref": "#/components/responses/Requisicao"},
+          "401": {"$ref": "#/components/responses/Acesso"},
+          "404": {"$ref": "#/components/responses/NaoEncontrado"},
+          "500": {"$ref": "#/components/responses/Interno"}
+        }
+      },
+      "delete": {
+        "tags": ["Propostas"],
+        "operationId": "excluirProposta",
+        "summary": "Exclui uma cotação",
+        "description": "Ação irreversível. A exclusão fica na auditoria com quem fez. Exige o cabeçalho `X-Requested-With: calc`, que um site externo não consegue enviar sem CORS.",
+        "parameters": [{"$ref": "#/components/parameters/RequisitadoCom"}],
+        "responses": {
+          "200": {
+            "description": "Resultado da exclusão (`excluidas` é 0 se a cotação não existia)",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Excluida"}}}
+          },
+          "400": {"$ref": "#/components/responses/Requisicao"},
+          "401": {"$ref": "#/components/responses/Acesso"},
+          "500": {"$ref": "#/components/responses/Interno"}
+        }
+      }
+    },
+    "/api/propostas/{pid}/xlsx": {
+      "parameters": [{"$ref": "#/components/parameters/Pid"}],
+      "get": {
+        "tags": ["Propostas"],
+        "operationId": "exportarPropostaXlsx",
+        "summary": "Baixa a cotação em Excel",
+        "description": "`modo=cliente` gera a versão para o cliente. `modo=interno` gera a versão interna e fica registrado no log do servidor.",
+        "parameters": [{"$ref": "#/components/parameters/Modo"}],
+        "responses": {
+          "200": {
+            "description": "Planilha .xlsx",
+            "headers": {
+              "Content-Disposition": {"description": "Nome do arquivo", "schema": {"type": "string"}}
+            },
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {"type": "string", "format": "binary"}
+              }
+            }
+          },
+          "400": {"$ref": "#/components/responses/Requisicao"},
+          "401": {"$ref": "#/components/responses/Acesso"},
+          "404": {"$ref": "#/components/responses/NaoEncontrado"},
+          "500": {"$ref": "#/components/responses/Interno"}
+        }
+      }
+    },
+    "/api/tabelas": {
+      "get": {
+        "tags": ["Tabelas"],
+        "operationId": "listarTabelas",
+        "summary": "Lista todas as tabelas",
+        "description": "Cada tabela vem com os dados já convertidos de JSON para lista. O formato de cada linha depende da chave (ver `TabelaDados`).",
+        "responses": {
+          "200": {
+            "description": "Tabelas",
+            "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/Tabela"}}}}
+          },
+          "401": {"$ref": "#/components/responses/Acesso"},
+          "500": {"$ref": "#/components/responses/Interno"}
+        }
+      }
+    },
+    "/api/tabelas/{chave}": {
+      "parameters": [{"$ref": "#/components/parameters/ChaveTabela"}],
+      "put": {
+        "tags": ["Tabelas"],
+        "operationId": "gravarTabela",
+        "summary": "Substitui os dados de uma tabela",
+        "description": "Valida as linhas pelo tipo da tabela (ver `TabelaDados`). Se o conteúdo for igual ao atual, nada é gravado e a resposta é `alterada: false`. Mudanças reais vão para a auditoria.",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TabelaGravar"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Resultado da gravação",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TabelaGravada"}}}
+          },
+          "400": {"$ref": "#/components/responses/Requisicao"},
+          "401": {"$ref": "#/components/responses/Acesso"},
+          "404": {"$ref": "#/components/responses/NaoEncontrado"},
+          "413": {"$ref": "#/components/responses/CorpoGrande"},
+          "415": {"$ref": "#/components/responses/TipoErrado"},
+          "500": {"$ref": "#/components/responses/Interno"}
+        }
+      }
+    },
+    "/api/pentest/configuracao": {
+      "get": {
+        "tags": ["Pentest"],
+        "operationId": "pentestConfiguracao",
+        "summary": "Lista os parâmetros, alvos e modalidades do pentest",
+        "description": "Usa a tela de pentest para montar os formulários. Sem a migração 013 aplicada, responde `409`.",
+        "responses": {
+          "200": {
+            "description": "Configuração do pentest",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PentestConfiguracao"}}}
+          },
+          "401": {"$ref": "#/components/responses/Acesso"},
+          "409": {"$ref": "#/components/responses/Migracao"},
+          "500": {"$ref": "#/components/responses/Interno"}
+        }
+      }
+    },
+    "/api/pentest/calcular": {
+      "post": {
+        "tags": ["Pentest"],
+        "operationId": "pentestCalcular",
+        "summary": "Calcula uma cotação de pentest",
+        "description": "Não grava nada. Devolve o cálculo completo e o comparativo com as outras modalidades. Segue a Calculadora de Pentest Caixa v2. Os itens de projeto que não vierem são incluídos, exceto o board, que segue o parâmetro `pentest_board_ativo`.",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PentestCotacao"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Cálculo",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PentestResultado"}}}
+          },
+          "400": {"$ref": "#/components/responses/Requisicao"},
+          "401": {"$ref": "#/components/responses/Acesso"},
+          "409": {"$ref": "#/components/responses/Migracao"},
+          "415": {"$ref": "#/components/responses/TipoErrado"},
+          "500": {"$ref": "#/components/responses/Interno"}
+        }
+      }
+    },
+    "/api/openapi.json": {
+      "get": {
+        "tags": ["Documentacao"],
+        "operationId": "especificacaoOpenApi",
+        "summary": "Esta especificação (OpenAPI 3.0.3)",
+        "responses": {
+          "200": {
+            "description": "Documento OpenAPI",
+            "content": {"application/json": {"schema": {"type": "object"}}}
+          },
+          "401": {"$ref": "#/components/responses/Acesso"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "CloudflareAccessHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Cf-Access-Jwt-Assertion",
+        "description": "Token JWT emitido pelo Cloudflare Access."
+      },
+      "CloudflareAccessCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "CF_Authorization",
+        "description": "Mesmo token do Access, enviado como cookie pelo navegador."
+      }
+    },
+    "parameters": {
+      "Pid": {
+        "name": "pid",
+        "in": "path",
+        "required": true,
+        "description": "Número da cotação (inteiro positivo, até 12 dígitos).",
+        "schema": {"type": "string", "pattern": "^[1-9][0-9]{0,11}$", "example": "16"}
+      },
+      "RequisitadoCom": {
+        "name": "X-Requested-With",
+        "in": "header",
+        "required": true,
+        "description": "Cabeçalho de proteção contra CSRF. Use exatamente `calc`.",
+        "schema": {"type": "string", "enum": ["calc"]}
+      },
+      "Modo": {
+        "name": "modo",
+        "in": "query",
+        "required": false,
+        "description": "Versão da planilha.",
+        "schema": {"type": "string", "enum": ["cliente", "interno"], "default": "cliente"}
+      },
+      "ChaveTabela": {
+        "name": "chave",
+        "in": "path",
+        "required": true,
+        "description": "Tabela a gravar.",
+        "schema": {
+          "type": "string",
+          "enum": ["inventario", "wazuh_endpoints", "zabbix_hw", "zabbix_cloud", "tiers_noc", "tiers_soc", "pentest_alvos", "pentest_modalidades"]
+        }
+      }
+    },
+    "responses": {
+      "Requisicao": {
+        "description": "Requisição inválida. A mensagem diz o que corrigir, por exemplo: `Parametro desconhecido`, `Valor invalido`, `JSON invalido.`, `Id invalido.`, `Modalidade inválida.`",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Erro"}, "example": {"erro": "Valor invalido para pentest_margem_pct."}}}
+      },
+      "Acesso": {
+        "description": "Sem token do Cloudflare Access, ou token inválido.",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Erro"}, "example": {"erro": "Acesso negado: entre pelo Cloudflare Access."}}}
+      },
+      "NaoEncontrado": {
+        "description": "Registro não encontrado.",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Erro"}, "example": {"erro": "Proposta nao encontrada."}}}
+      },
+      "Migracao": {
+        "description": "A migração 013 (parâmetros do pentest) ainda não foi aplicada no banco.",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Erro"}, "example": {"erro": "Parâmetros do pentest ainda não cadastrados: a migração 013 precisa ser aplicada."}}}
+      },
+      "CorpoGrande": {
+        "description": "Corpo maior que 256 KB, ou campo JSON maior que o limite.",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Erro"}, "example": {"erro": "Corpo grande demais."}}}
+      },
+      "TipoErrado": {
+        "description": "O `Content-Type` não é `application/json`.",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Erro"}, "example": {"erro": "Envie JSON."}}}
+      },
+      "Interno": {
+        "description": "Erro interno. O detalhe fica no log do servidor e não vai para a resposta.",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Erro"}, "example": {"erro": "Erro interno. Veja os logs do servidor."}}}
+      }
+    },
+    "schemas": {
+      "Erro": {
+        "type": "object",
+        "required": ["erro"],
+        "properties": {"erro": {"type": "string"}}
+      },
+      "Saude": {
+        "type": "object",
+        "required": ["ok", "versao"],
+        "properties": {
+          "ok": {"type": "boolean", "example": true},
+          "versao": {"type": "string", "example": "1.1.0"}
+        }
+      },
+      "Alterados": {
+        "type": "object",
+        "required": ["alterados"],
+        "properties": {"alterados": {"type": "integer", "minimum": 0}}
+      },
+      "Parametro": {
+        "type": "object",
+        "description": "Parâmetro de precificação. Os percentuais do pentest são guardados em %, por exemplo `16.53` para 16,53%.",
+        "required": ["chave", "valor"],
+        "properties": {
+          "chave": {"type": "string", "example": "pentest_margem_pct"},
+          "valor": {"type": "number", "example": 20},
+          "unidade": {"type": "string", "nullable": true, "example": "%"},
+          "grupo": {"type": "string", "nullable": true, "example": "pentest"},
+          "rotulo": {"type": "string", "nullable": true},
+          "fonte": {"type": "string", "nullable": true},
+          "status": {"type": "string", "example": "fonte", "description": "Situação da conferência do valor."},
+          "atualizado_em": {"type": "string", "description": "Data e hora da última alteração (UTC)."}
+        }
+      },
+      "ParametroMudanca": {
+        "type": "object",
+        "required": ["chave", "valor"],
+        "properties": {
+          "chave": {"type": "string", "maxLength": 60, "pattern": "^[a-z0-9_]{1,60}$"},
+          "valor": {"type": "number", "minimum": 0, "maximum": 1000000000000}
+        }
+      },
+      "Tabela": {
+        "type": "object",
+        "required": ["chave", "rotulo", "dados"],
+        "properties": {
+          "chave": {"type": "string", "example": "pentest_alvos"},
+          "rotulo": {"type": "string"},
+          "fonte": {"type": "string"},
+          "status": {"type": "string"},
+          "atualizado_em": {"type": "string"},
+          "dados": {"$ref": "#/components/schemas/TabelaDados"}
+        }
+      },
+      "TabelaGravar": {
+        "type": "object",
+        "required": ["dados"],
+        "properties": {
+          "dados": {"$ref": "#/components/schemas/TabelaDados"}
+        }
+      },
+      "TabelaDados": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 50,
+        "description": "Linhas da tabela. Cada chave tem um formato de linha, validado no servidor:\n\n- **inventario**: `[nome do grupo (até 80), descrição (até 200), quantidade (0 a 100000), complexidade (0 Simples, 1 Médio, 2 Complexo, 3 IoT), classe no preço (0 servidor, 1 equipamento de rede, 2 não conta)]`\n- **wazuh_endpoints**: `[tipo (até 80), agentes (0 a 100000), eventos por segundo (0 a 1000), GB por 90 dias (0 a 10000), categoria no indexer (até 40)]`\n- **zabbix_hw**: `[limite de métricas, nome da faixa (até 40), vCPU (1 a 1024), RAM em GB (1 a 4096)]`, com limites em ordem crescente\n- **zabbix_cloud**: `[limite de NVPS, nome da faixa (até 40), preço em US$]`, com limites em ordem crescente\n- **tiers_noc** e **tiers_soc**: `[tipo (nivel, funcionalidade, suporte ou relatorio), nome (até 120), status T1, status T2, status T3 (incluso, nao, addon ou sim), texto T1, texto T2, texto T3 (até 120)]`. Linhas do tipo `nivel` não têm status.\n- **pentest_alvos**: `[código (letras, números, _ ou -, até 30), nome (até 120), unidade (até 60), horas por unidade (número de 0 a 10000, ou null para sob consulta), fonte (até 300)]`. Código não pode repetir.\n- **pentest_modalidades**: `[código (só letras minúsculas, até 20), nome (até 60), fator sobre as horas de ativos (0,1 a 5), fonte (até 300)]`. Código não pode repetir.",
+        "items": {"type": "array", "items": {}}
+      },
+      "TabelaGravada": {
+        "type": "object",
+        "required": ["alterada"],
+        "properties": {
+          "alterada": {"type": "boolean", "description": "Falso quando o conteúdo enviado é igual ao atual."}
+        }
+      },
+      "Criada": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {"id": {"type": "integer", "example": 18}}
+      },
+      "Excluida": {
+        "type": "object",
+        "required": ["excluidas", "id", "excluido_por"],
+        "properties": {
+          "excluidas": {"type": "integer", "description": "1 se a cotação foi excluída, 0 se não existia."},
+          "id": {"type": "integer"},
+          "excluido_por": {"type": "string", "description": "E-mail de quem excluiu, vindo do Access."}
+        }
+      },
+      "PropostaResumo": {
+        "type": "object",
+        "required": ["id", "cliente", "servico", "resultado", "criado_em"],
+        "properties": {
+          "id": {"type": "integer"},
+          "cliente": {"type": "string", "maxLength": 200},
+          "servico": {"type": "string", "enum": ["both", "noc", "soc"]},
+          "resultado": {"type": "string", "description": "Texto JSON do resultado da cotação."},
+          "criado_por": {"type": "string", "nullable": true},
+          "criado_em": {"type": "string"}
+        }
+      },
+      "Proposta": {
+        "type": "object",
+        "required": ["id", "cliente", "servico", "entrada", "parametros", "resultado", "criado_em"],
+        "properties": {
+          "id": {"type": "integer"},
+          "cliente": {"type": "string", "maxLength": 200},
+          "servico": {"type": "string", "enum": ["both", "noc", "soc"]},
+          "entrada": {"type": "string", "description": "Texto JSON com o que foi informado no formulário."},
+          "parametros": {"type": "string", "description": "Texto JSON com os parâmetros usados na época do cálculo."},
+          "resultado": {"type": "string", "description": "Texto JSON do cálculo."},
+          "criado_por": {"type": "string", "nullable": true},
+          "criado_em": {"type": "string"}
+        }
+      },
+      "PropostaNova": {
+        "type": "object",
+        "required": ["cliente"],
+        "properties": {
+          "cliente": {"type": "string", "maxLength": 200, "description": "Obrigatório. Espaços nas pontas são removidos."},
+          "servico": {"type": "string", "enum": ["both", "noc", "soc"], "default": "both"},
+          "entrada": {"type": "object", "additionalProperties": true, "description": "Dados do formulário. As chaves são definidas pela tela de cotação."},
+          "parametros": {"type": "object", "additionalProperties": true},
+          "resultado": {"type": "object", "additionalProperties": true}
+        }
+      },
+      "PentestConfiguracao": {
+        "type": "object",
+        "required": ["parametros", "alvos", "modalidades"],
+        "properties": {
+          "parametros": {
+            "type": "array",
+            "description": "Parâmetros do grupo `pentest`.",
+            "items": {"$ref": "#/components/schemas/Parametro"}
+          },
+          "alvos": {
+            "type": "array",
+            "description": "Linhas da tabela `pentest_alvos`: `[código, nome, unidade, horas por unidade ou null, fonte]`.",
+            "items": {"type": "array", "items": {}}
+          },
+          "modalidades": {
+            "type": "array",
+            "description": "Linhas da tabela `pentest_modalidades`: `[código, nome, fator, fonte]`.",
+            "items": {"type": "array", "items": {}}
+          }
+        }
+      },
+      "PentestItem": {
+        "type": "object",
+        "required": ["alvo", "quantidade"],
+        "properties": {
+          "alvo": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,30}$", "example": "INF-EXT"},
+          "quantidade": {"type": "integer", "minimum": 1, "maximum": 100000, "example": 1}
+        }
+      },
+      "PentestCotacao": {
+        "type": "object",
+        "required": ["modalidade"],
+        "properties": {
+          "modalidade": {"type": "string", "pattern": "^[a-z]{1,20}$", "example": "gray", "description": "Código de uma linha de `pentest_modalidades`."},
+          "itens": {"type": "array", "maxItems": 50, "default": [], "items": {"$ref": "#/components/schemas/PentestItem"}},
+          "projeto": {
+            "type": "object",
+            "description": "Itens de projeto. Cada um aceita verdadeiro ou falso. Reunião, reteste e relatório são incluídos por padrão; o board segue `pentest_board_ativo`.",
+            "properties": {
+              "reuniao": {"type": "boolean"},
+              "reteste": {"type": "boolean"},
+              "relatorio": {"type": "boolean"},
+              "board": {"type": "boolean"}
+            }
+          }
+        }
+      },
+      "PentestResultado": {
+        "type": "object",
+        "required": ["linhas", "horas", "venda", "lucro", "comparativo"],
+        "properties": {
+          "linhas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "alvo": {"type": "string"},
+                "nome": {"type": "string"},
+                "unidade": {"type": "string"},
+                "quantidade": {"type": "integer"},
+                "horas_por_unidade": {"type": "number"},
+                "horas": {"type": "number", "description": "Horas com o fator da modalidade."}
+              }
+            }
+          },
+          "sob_consulta": {"type": "array", "items": {"type": "string"}, "description": "Nomes dos alvos sem horas definidas (não entram no total)."},
+          "fator": {"type": "number"},
+          "modalidade": {"type": "string"},
+          "horas": {
+            "type": "object",
+            "properties": {
+              "base": {"type": "number", "description": "Horas dos alvos sem fator de caixa."},
+              "ativos": {"type": "number"},
+              "reuniao": {"type": "number"},
+              "reteste": {"type": "number"},
+              "relatorio": {"type": "number"},
+              "board": {"type": "number"},
+              "projeto": {"type": "number"},
+              "total": {"type": "number"}
+            }
+          },
+          "custo_direto": {"type": "number"},
+          "overhead": {"type": "number"},
+          "custo_operacional": {"type": "number"},
+          "hora_venda": {"type": "number"},
+          "venda": {"type": "number"},
+          "imposto": {"type": "number"},
+          "liquida": {"type": "number"},
+          "lucro": {"type": "number"},
+          "margem_venda": {"type": "number", "nullable": true},
+          "margem_liquida": {"type": "number", "nullable": true},
+          "margem_alvo": {"type": "number"},
+          "metodo_preco": {"type": "integer", "enum": [1, 2]},
+          "metodo_margem": {"type": "integer", "enum": [1, 2]},
+          "alerta_margem": {"type": "boolean", "description": "Verdadeiro quando a margem fica abaixo da margem-alvo."},
+          "comparativo": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "modalidade": {"type": "string"},
+                "nome": {"type": "string"},
+                "fator": {"type": "number"},
+                "horas_ativos": {"type": "number"},
+                "horas_projeto": {"type": "number"},
+                "horas_total": {"type": "number"},
+                "venda": {"type": "number"}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -180,16 +180,6 @@ async function salvarTabela(chave){
   }catch(e){saida.textContent=e.message;saida.className='msg erro'}
 }
 
-async function carregarAuditoria(){
-  try{
-    const linhas=await api('/api/auditoria');
-    el('auditoria').className='';
-    el('auditoria').innerHTML=linhas.length?'<table class="historico"><thead><tr><th>Quando (UTC)</th><th>Quem</th><th>Parâmetro</th><th class="n">Antes</th><th class="n">Depois</th></tr></thead><tbody>'+
-      linhas.map(l=>'<tr><td>'+esc(l.em)+'</td><td>'+esc(l.usuario)+'</td><td><div class="rotulo">'+esc(l.rotulo||l.chave)+'</div><div class="chave">'+esc(l.chave)+'</div></td>'+
-      '<td class="n valor">'+esc(l.valor_anterior)+'</td><td class="n valor">'+esc(l.valor_novo)+'</td></tr>').join('')+'</tbody></table>':'<p class="vazio">Nenhuma alteração registrada.</p>';
-  }catch(e){el('auditoria').textContent=e.message}
-}
-
 async function carregar(){
   try{
     PARAMS=await api('/api/parametros');
@@ -197,7 +187,6 @@ async function carregar(){
     renderParams();
     TABELAS=await api('/api/tabelas');
     renderTabelas();
-    carregarAuditoria();
   }catch(e){msg('msgParams','Não foi possível carregar: '+e.message,'erro')}
 }
 
