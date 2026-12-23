@@ -171,7 +171,77 @@ VALIDADORES_TABELA = {
     "zabbix_cloud": _zabbix_cloud,
     "tiers_noc": _tiers,
     "tiers_soc": _tiers,
+    "pentest_alvos": lambda linhas: _pentest_alvos(linhas),
+    "pentest_modalidades": lambda linhas: _pentest_modalidades(linhas),
 }
+
+_RE_CODIGO = re.compile(r"^[A-Za-z0-9_-]{1,30}$")
+_RE_MODALIDADE = re.compile(r"^[a-z]{1,20}$")
+_LIMITE_ITENS_PENTEST = 50
+
+
+def _pentest_alvos(linhas):
+    """Alvos do pentest: [codigo, nome, unidade, horas por unidade (null = sob consulta), fonte]."""
+    vistos = set()
+    for l in linhas:
+        _linha(l, 5, "alvos do pentest")
+        if not isinstance(l[0], str) or not _RE_CODIGO.match(l[0]):
+            raise ErroHttp(400, "Código de alvo inválido (use letras, números, _ ou -).")
+        if l[0] in vistos:
+            raise ErroHttp(400, "Código de alvo repetido: " + l[0])
+        vistos.add(l[0])
+        _txt(l[1], "nome do alvo", 120)
+        _txt(l[2], "unidade do alvo", 60)
+        if l[3] is not None:
+            _num(l[3], "horas do alvo " + l[0], 0, 10000)
+        _txt(l[4], "fonte do alvo", 300, minimo=0)
+
+
+def _pentest_modalidades(linhas):
+    """Modalidades: [codigo, nome, fator sobre as horas de ativos, fonte]."""
+    vistos = set()
+    for l in linhas:
+        _linha(l, 4, "modalidades do pentest")
+        if not isinstance(l[0], str) or not _RE_MODALIDADE.match(l[0]):
+            raise ErroHttp(400, "Código de modalidade inválido (só letras minúsculas).")
+        if l[0] in vistos:
+            raise ErroHttp(400, "Modalidade repetida: " + l[0])
+        vistos.add(l[0])
+        _txt(l[1], "nome da modalidade", 60)
+        _num(l[2], "fator da modalidade " + l[0], 0.1, 5)
+        _txt(l[3], "fonte da modalidade", 300, minimo=0)
+
+
+def pentest_cotacao(corpo) -> dict:
+    """Entrada da cotação de pentest: modalidade, itens (alvo e quantidade) e itens de projeto."""
+    if not isinstance(corpo, dict):
+        raise ErroHttp(400, "Dados invalidos.")
+    modalidade = corpo.get("modalidade")
+    if not isinstance(modalidade, str) or not _RE_MODALIDADE.match(modalidade):
+        raise ErroHttp(400, "Modalidade inválida.")
+    itens = corpo.get("itens", [])
+    if not isinstance(itens, list) or len(itens) > _LIMITE_ITENS_PENTEST:
+        raise ErroHttp(400, f"Use de 0 a {_LIMITE_ITENS_PENTEST} itens.")
+    limpos = []
+    for it in itens:
+        if not isinstance(it, dict):
+            raise ErroHttp(400, "Item inválido.")
+        alvo, qtd = it.get("alvo"), it.get("quantidade")
+        if not isinstance(alvo, str) or not _RE_CODIGO.match(alvo):
+            raise ErroHttp(400, "Alvo inválido.")
+        if isinstance(qtd, bool) or not isinstance(qtd, int) or not (1 <= qtd <= 100_000):
+            raise ErroHttp(400, "Quantidade deve ser um número inteiro entre 1 e 100.000.")
+        limpos.append({"alvo": alvo, "quantidade": qtd})
+    projeto_corpo = corpo.get("projeto", {})
+    if not isinstance(projeto_corpo, dict):
+        raise ErroHttp(400, "Projeto inválido.")
+    projeto = {"modalidade": modalidade}
+    for chave in ("reuniao", "reteste", "relatorio", "board"):
+        if chave in projeto_corpo:
+            if not isinstance(projeto_corpo[chave], bool):
+                raise ErroHttp(400, f"Projeto: {chave} deve ser verdadeiro ou falso.")
+            projeto[chave] = projeto_corpo[chave]
+    return {"itens": limpos, "projeto": projeto}
 
 
 def tabela_para_gravar(chave: str, dados) -> str:

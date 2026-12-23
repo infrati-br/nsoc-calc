@@ -6,16 +6,17 @@ Versão Python da calculadora de precificação NOC (Zabbix) e SOC (Wazuh). Usa 
 
 ```
 app/
-  web.py        rotas Flask (mesmas da versão Worker)
+  web.py        rotas Flask (mesmas da versão Worker, mais as rotas do pentest)
+  pentest.py    cálculo do pentest (teste de intrusão), 100% parametrizado
   d1.py         cliente do D1 pela API REST
   acesso.py     valida o JWT do Cloudflare Access em cada requisição
   validacao.py  regras de entrada, sem banco e sem rede
   config.py     variáveis de ambiente
   static/       página e logotipo
-tests/          148 testes unitários e de segurança (pytest), inclusive a validação do token do Access; e2e em tests/e2e (ver abaixo)
+tests/          183 testes unitários e de segurança (pytest), inclusive a validação do token do Access; e2e em tests/e2e (ver abaixo)
 schema.sql      estrutura do banco (referência)
 seed.sql        parâmetros iniciais (referência; sem chaves antigas)
-migrations/     alterações do banco, em ordem: 002 a 009
+migrations/     alterações do banco, em ordem: 002 a 013
 ```
 
 ## Migrações do D1
@@ -28,6 +29,7 @@ As migrações ficam em `migrations/` e são aplicadas em ordem, uma vez cada:
 - `010_disco_v5.sql`: disco pela matemática do Wazuh 5 e do Zabbix (eventos, categorias e 50 GB de sistema).
 - `011_rotulo_dispositivos_rede.sql`: rótulo "Dispositivos de rede (Syslog e API, sem agente)" no SOC. Só muda o nome.
 - `012_ha_replicas.sql`: parâmetros do HA do indexer (`wazuh_replicas`, `ha_fator_preco`). **A aplicação não sobe sem elas**: o cálculo lê esses parâmetros.
+- `013_pentest_parametros.sql`: parâmetros do pentest (grupo `pentest`) e as tabelas `pentest_alvos` e `pentest_modalidades`. **Não aplicada no D1 ainda**: sem ela, a tela Pentest responde 409. Aplicar só com cópia prévia das tabelas.
 
 Antes de aplicar qualquer migração no banco de produção, faça cópia das tabelas.
 

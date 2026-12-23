@@ -9,6 +9,7 @@ from werkzeug.exceptions import HTTPException
 
 from . import acesso
 from . import exportacao
+from . import pentest as pt
 from . import validacao as v
 from .config import Config
 from .d1 import D1
@@ -37,6 +38,28 @@ SQL_PARAMETROS = (
     "SELECT chave, valor, unidade, grupo, rotulo, fonte, status, atualizado_em "
     "FROM parametros ORDER BY grupo, chave"
 )
+SQL_TABELAS_PENTEST = "SELECT chave, json, rotulo, fonte, status FROM tabelas WHERE chave IN ('pentest_alvos', 'pentest_modalidades')"
+
+
+def carregar_pentest(db):
+    """Le os parametros e as tabelas do pentest. Sem a migracao 013, responde 409."""
+    linhas, _ = db.run(SQL_PARAMETROS)
+    pentest_linhas = [l for l in linhas if l.get("grupo") == "pentest"]
+    numeros = {l["chave"]: float(l["valor"]) for l in pentest_linhas}
+    tabelas, _ = db.run(SQL_TABELAS_PENTEST)
+    dados = {t["chave"]: t for t in tabelas}
+    if not all(c in numeros for c in pt.PARAMETROS) or not {"pentest_alvos", "pentest_modalidades"} <= set(dados):
+        raise ErroHttp(409, "Parâmetros do pentest ainda não cadastrados: a migração 013 precisa ser aplicada.")
+    alvos_linhas = json.loads(dados["pentest_alvos"]["json"])
+    modal_linhas = json.loads(dados["pentest_modalidades"]["json"])
+    return {
+        "numeros": numeros,
+        "parametros": pentest_linhas,
+        "alvos": {l[0]: {"nome": l[1], "unidade": l[2], "horas": l[3], "fonte": l[4]} for l in alvos_linhas},
+        "modalidades": {l[0]: {"nome": l[1], "fator": l[2], "fonte": l[3]} for l in modal_linhas},
+        "alvos_linhas": alvos_linhas,
+        "modalidades_linhas": modal_linhas,
+    }
 
 
 def carregar_pagina() -> str:
@@ -256,5 +279,24 @@ def create_app(config: Config | None = None, banco=None) -> Flask:
     @app.get("/graficos")
     def pagina_graficos():
         return pagina_estatica("graficos.html")
+
+    @app.get("/pentest")
+    def pagina_pentest():
+        return pagina_estatica("pentest.html")
+
+    @app.get("/api/pentest/configuracao")
+    def pentest_configuracao():
+        c = carregar_pentest(db)
+        return jsonify(parametros=c["parametros"], alvos=c["alvos_linhas"], modalidades=c["modalidades_linhas"])
+
+    @app.post("/api/pentest/calcular")
+    def pentest_calcular():
+        cotacao = v.pentest_cotacao(ler_json())
+        c = carregar_pentest(db)
+        try:
+            resultado = pt.calcular(cotacao["itens"], cotacao["projeto"], c["numeros"], c["alvos"], c["modalidades"])
+        except ValueError as e:
+            raise ErroHttp(400, str(e))
+        return jsonify(resultado)
 
     return app

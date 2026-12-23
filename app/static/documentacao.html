@@ -15,6 +15,7 @@
     <a href="/">Nova cotação</a>
     <a href="/propostas">Propostas</a>
     <a href="/tiers">Tiers e escopo</a>
+    <a href="/pentest">Pentest</a>
     <a href="/parametros">Preços e parâmetros</a>
     <a href="/graficos">Histórico</a>
     <a href="/documentacao" aria-current="page">Como funciona</a>
@@ -33,6 +34,7 @@
   <li><a href="#pendencias">Decisões em aberto</a></li>
   <li><a href="#validacao">Como garantimos que bate com a planilha</a></li>
   <li><a href="#salvas">Propostas salvas e arquivos</a></li>
+  <li><a href="#pentest">Pentest (teste de intrusão)</a></li>
 </ol>
 </div>
 
@@ -149,6 +151,83 @@
   </tbody>
 </table>
 <p class="nota"><b>Ponto em aberto:</b> a varredura do A06 usa o <code>requirements.lock</code>, mas o Dockerfile instala a partir do <code>requirements.txt</code>. Quando o lock for adotado no Dockerfile, a varredura deve ser refeita. A imagem base do container não foi verificada.</p>
+
+<h2 id="pentest">10. Pentest (teste de intrusão)</h2>
+<p>Tela própria, em <a href="/pentest">Pentest</a>. Ela calcula a cotação de teste de intrusão e não é a proposta NOC/SOC: o resultado não é salvo no histórico. O modelo segue a planilha <b>Calculadora de Pentest Caixa v2</b> (abas Calculadora e Parametros). Todo número usado no cálculo é parâmetro, editável na própria tela: horas, percentuais, mínimos, custo, impostos, margem, métodos, alvos e modalidades. Nada disso fica fixo no código.</p>
+
+<h3>Como o preço é montado</h3>
+<ol>
+  <li><b>Horas base</b> = soma de quantidade × horas por unidade do alvo.</li>
+  <li><b>Horas de ativos</b> = horas base × fator da modalidade (gray 1, black 1,1, white 0,9).</li>
+  <li><b>Horas de projeto.</b> Reunião: horas fixas. Reteste: o maior valor entre o mínimo e a porcentagem das horas de ativos. Relatório: porcentagem das horas de ativos. Board (opcional, começa como Não): o maior valor entre o mínimo e a porcentagem das horas de ativos. Como na planilha, reunião e reteste mínimo entram mesmo sem ativos.</li>
+  <li><b>Custo operacional</b> = horas totais × custo da hora × (1 + overhead).</li>
+  <li><b>Preço, método 1 (da planilha):</b> custo operacional ÷ (1 − impostos − margem). A margem fica sobre a venda.</li>
+  <li><b>Opções fora da planilha:</b> base da margem sobre a receita líquida, e método 2 (horas totais × hora fixa). Ficam como parâmetros, com o padrão da planilha.</li>
+</ol>
+
+<h3>Parâmetros do pentest</h3>
+<p>Ficam no grupo <b>Pentest</b> da tela <a href="/parametros">Preços e parâmetros</a> e na seção 3 da tela Pentest. Status <i>ok</i> = definido pela planilha ou decisão registrada; <i>validar</i> = premissa a confirmar.</p>
+<table>
+  <thead><tr><th>Chave</th><th>O que é</th><th>Unidade</th><th class="n">Valor inicial</th><th>Status</th><th>Fonte</th></tr></thead>
+  <tbody>
+    <tr><td><code>pentest_custo_hora</code></td><td>Custo da hora do pentester (parceiro)</td><td>R$/h</td><td class="n">150</td><td>ok</td><td>Planilha Caixa v2</td></tr>
+    <tr><td><code>pentest_overhead_pct</code></td><td>Overhead sobre o custo direto</td><td>%</td><td class="n">5</td><td>ok</td><td>Planilha Caixa v2</td></tr>
+    <tr><td><code>pentest_imposto_pct</code></td><td>Impostos sobre a venda</td><td>%</td><td class="n">16,53</td><td>validar</td><td>Composição SRV (ISS, PIS/COFINS, CSLL, IRPJ); confirmar com o contador</td></tr>
+    <tr><td><code>pentest_margem_pct</code></td><td>Margem alvo</td><td>%</td><td class="n">20</td><td>ok</td><td>Planilha Caixa v2</td></tr>
+    <tr><td><code>pentest_metodo_preco</code></td><td>Método de preço: 1 = custo ÷ (1 − impostos − margem); 2 = hora fixa</td><td>método</td><td class="n">1</td><td>ok</td><td>Planilha usa só o 1; o 2 é opção do app</td></tr>
+    <tr><td><code>pentest_metodo_margem</code></td><td>Base da margem: 1 = sobre a venda; 2 = sobre a receita líquida</td><td>método</td><td class="n">1</td><td>ok</td><td>Planilha usa o 1; o 2 é opção do app</td></tr>
+    <tr><td><code>pentest_hora_fixa</code></td><td>Hora fixa de venda (só com método 2)</td><td>R$/h</td><td class="n">300</td><td>validar</td><td>Não está na planilha; valor registrado antes</td></tr>
+    <tr><td><code>pentest_reuniao_h</code></td><td>Reunião de acompanhamento, por proposta</td><td>h</td><td class="n">4</td><td>ok</td><td>Planilha Caixa v2</td></tr>
+    <tr><td><code>pentest_reteste_pct</code></td><td>Reteste, % das horas de ativos</td><td>%</td><td class="n">15</td><td>ok</td><td>Planilha Caixa v2</td></tr>
+    <tr><td><code>pentest_reteste_min_h</code></td><td>Reteste, mínimo</td><td>h</td><td class="n">6</td><td>ok</td><td>Planilha Caixa v2</td></tr>
+    <tr><td><code>pentest_relatorio_pct</code></td><td>Relatório, % das horas de ativos</td><td>%</td><td class="n">10</td><td>ok</td><td>Planilha Caixa v2</td></tr>
+    <tr><td><code>pentest_board_ativo</code></td><td>Board incluído por padrão: 0 = não; 1 = sim</td><td>0/1</td><td class="n">0</td><td>ok</td><td>Planilha: começa como Não</td></tr>
+    <tr><td><code>pentest_board_pct</code></td><td>Board, % das horas de ativos</td><td>%</td><td class="n">10</td><td>ok</td><td>Planilha Caixa v2</td></tr>
+    <tr><td><code>pentest_board_min_h</code></td><td>Board, mínimo</td><td>h</td><td class="n">4</td><td>ok</td><td>Planilha Caixa v2</td></tr>
+  </tbody>
+</table>
+
+<h3>Alvos e modalidades</h3>
+<p>Editados nas seções 4 e 5 da tela Pentest. Cada alvo tem código, nome, unidade, horas por unidade (vazio = sob consulta, não entra no total) e fonte. Cada modalidade tem código, nome, fator e fonte. Códigos de alvo aceitam letras, números, hífen e sublinhado; códigos de modalidade, só letras minúsculas. Uma cotação aceita até 50 itens, com quantidade de 1 a 100.000.</p>
+<table>
+  <thead><tr><th>Código</th><th>Nome</th><th>Unidade</th><th class="n">Horas</th></tr></thead>
+  <tbody>
+    <tr><td><code>INF-EXT</code></td><td>IP público ativo</td><td>por IP</td><td class="n">1,5</td></tr>
+    <tr><td><code>INF-INT</code></td><td>Segmento de rede interna</td><td>por /24</td><td class="n">12</td></tr>
+    <tr><td><code>AD</code></td><td>Domínio Active Directory</td><td>por domínio</td><td class="n">33</td></tr>
+    <tr><td><code>WEB-SMP</code></td><td>Aplicação web simples</td><td>por aplicação</td><td class="n">6</td></tr>
+    <tr><td><code>WEB-MED</code></td><td>Aplicação web média</td><td>por aplicação</td><td class="n">8</td></tr>
+    <tr><td><code>WEB-CPX</code></td><td>Aplicação web complexa</td><td>por aplicação</td><td class="n">12</td></tr>
+    <tr><td><code>API</code></td><td>API (REST, GraphQL, SOAP)</td><td>por módulo</td><td class="n">6</td></tr>
+    <tr><td><code>MOB-AND</code></td><td>Aplicativo Android</td><td>por app</td><td class="n">8</td></tr>
+    <tr><td><code>MOB-IOS</code></td><td>Aplicativo iOS</td><td>por app</td><td class="n">8</td></tr>
+  </tbody>
+</table>
+<p>Fonte dos alvos e das modalidades: planilha Calculadora de Pentest Caixa v2. Modalidades: <b>gray box</b> fator 1; <b>black box</b> fator 1,1; <b>white box</b> fator 0,9.</p>
+
+<h3>Conferência com a planilha</h3>
+<p>Com os valores iniciais e o cenário <i>2 × INF-INT, 1 × AD, 1 × WEB-CPX</i>, com board incluído, o app dá 97,15 h e R$ 24.107,65 em gray box; 106,465 h e R$ 26.419,15 em black box; 87,835 h e R$ 21.796,14 em white box. A planilha, recalculada com o mesmo cenário, dá os mesmos valores. Esses números são testados em <code>tests/test_pentest.py</code>.</p>
+
+<h3>Antes de usar</h3>
+<ul>
+  <li>A migração <code>013_pentest_parametros.sql</code> precisa ser aplicada no D1, com cópia das tabelas antes. Sem ela, a tela responde com erro 409 (parâmetros ainda não cadastrados).</li>
+  <li>Alterações de parâmetros seguem a auditoria que já existe para parâmetros.</li>
+</ul>
+
+<h3>Diferenças encontradas na planilha</h3>
+<ul>
+  <li>Na aba Calculadora, três horas estão digitadas à mão e não puxam da aba Parametros: INF-EXT (2 em vez de 1,5), WEB-SMP (8 em vez de 6) e WEB-MED (12 em vez de 8). O app usa a aba Parametros. Com a planilha como está, os valores de cenários que usam essas linhas diferem do app.</li>
+  <li>A planilha não tem o alvo PWN. O app mantém o recurso de alvo sob consulta, mas nenhum alvo padrão usa esse recurso.</li>
+</ul>
+
+<h3>Decisões em aberto</h3>
+<ul>
+  <li>Confirmar se as três horas digitadas na planilha devem ser corrigidas para os valores da aba Parametros.</li>
+  <li>Base da margem: sobre a venda (planilha) ou sobre a receita líquida (opção do app).</li>
+  <li>Método de preço: método 1 (planilha) ou hora fixa (opção do app, com os R$ 300 registrados antes). Confirmar se 300 ainda vale.</li>
+  <li>Impostos: 16,53% (composição SRV, planilha) ou 17%, que o NOC/SOC usa. Confirmar com o contador.</li>
+  <li>Horas de AD, API e apps móveis: a planilha não traz fonte para esses valores.</li>
+</ul>
 </div>
 </body>
 </html>

@@ -1,6 +1,6 @@
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const el=id=>document.getElementById(id);
-const GRUPOS={preco:'Preço por ativo e por tier (planilha)',volume:'Desconto por volume',prazo:'Prazo e setup',comercial:'Combo, alçada e horas',noc:'NOC (Zabbix)',soc:'SOC (Wazuh)',time:'Time',margem:'Impostos, margem e custo interno',infra:'Infraestrutura OCI',formula:'Fórmulas e premissas técnicas'};
+const GRUPOS={preco:'Preço por ativo e por tier (planilha)',volume:'Desconto por volume',prazo:'Prazo e setup',comercial:'Combo, alçada e horas',noc:'NOC (Zabbix)',soc:'SOC (Wazuh)',time:'Time',margem:'Impostos, margem e custo interno',infra:'Infraestrutura OCI',formula:'Fórmulas e premissas técnicas',pentest:'Pentest (teste de intrusão)'};
 const AJUDA={
   tiers_noc:'Linhas de nível (tiers) no topo, depois os itens. Status: incluso, não incluso, add-on ou sim. O texto abaixo de cada tier aparece na proposta. Um tier novo também precisa de horas de implantação (setup_tier_t1..3).',
   tiers_soc:'Linhas de nível (tiers) no topo, depois os itens. Status: incluso, não incluso, add-on ou sim. O texto abaixo de cada tier aparece na proposta. Um tier novo também precisa de horas de implantação (setup_tier_t1..3).',
